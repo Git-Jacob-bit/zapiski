@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zapiski — makiety</title>
+<style>
+  :root {
+    --page: #eeece7;
+    --win: #ffffff;
+    --side: #f7f6f3;
+    --ink: #1f1e1c;
+    --muted: #6d6a64;
+    --faint: #a19d95;
+    --line: #e3e0d9;
+    --accent: #2457c5;
+    --accent-soft: #e9effb;
+    --late: #b2472b;
+    --chrome: #f3f2ef;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Ubuntu, Cantarell, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "Ubuntu Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #161615; --win: #1f1f1e; --side: #1a1a19; --ink: #eceae6; --muted: #a09c95;
+      --faint: #6f6c66; --line: #33322f; --accent: #7aa2f0; --accent-soft: #23304a; --late: #e0846a; --chrome: #252524;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font); }
+  button, input, textarea { font: inherit; color: inherit; }
+
+  header.top { max-width: 1240px; margin: 0 auto; padding: 28px 24px 8px; }
+  header.top h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
+
+  nav.tabs { max-width: 1240px; margin: 16px auto 0; padding: 0 24px; display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  nav.tabs button { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+  section.view { display: none; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
+  section.view.active { display: grid; }
+  @media (max-width: 900px) { section.view.active { grid-template-columns: 1fr; } }
+
+  aside.notes h2 { font-size: 16px; margin: 0 0 8px; }
+  aside.notes h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+  aside.notes ul { margin: 0; padding-left: 18px; }
+  aside.notes li { margin: 3px 0; }
+  aside.notes p { margin: 0 0 8px; }
+  kbd { font: 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--win); }
+  .pick { display: inline-block; margin-top: 14px; padding: 6px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 13px; }
+
+  /* okno w stylu Windows 11 */
+  .window { background: var(--win); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); }
+  .titlebar { height: 34px; display: flex; align-items: center; justify-content: space-between; padding-left: 12px; background: var(--chrome); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .winctl { display: flex; height: 100%; }
+  .winctl span { width: 44px; display: grid; place-items: center; }
+  .winctl svg { width: 10px; height: 10px; stroke: var(--muted); fill: none; stroke-width: 1; }
+
+  .app { display: grid; grid-template-columns: 200px 1fr; height: 580px; }
+  .sidebar { background: var(--side); border-right: 1px solid var(--line); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .search { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--win); color: var(--faint); margin-bottom: 10px; font-size: 13px; }
+  .search kbd { margin-left: auto; font-size: 11px; }
+  .navitem { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; color: var(--ink); cursor: default; }
+  .navitem.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .navitem .count { margin-left: auto; color: var(--faint); font-size: 12px; font-weight: 400; }
+  .navlabel { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); padding: 14px 8px 4px; }
+  .ico { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .content { overflow: auto; padding: 28px 36px; position: relative; }
+  .content h2 { font-size: 22px; font-weight: 600; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 22px; }
+  .blockhead { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin: 22px 0 6px; }
+
+  .task { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; }
+  .task + .task { border-top: 1px solid var(--line); }
+  .check { width: 18px; height: 18px; border: 1.5px solid var(--faint); border-radius: 50%; flex: none; margin-top: 1px; cursor: pointer; display: grid; place-items: center; background: none; padding: 0; }
+  .check svg { width: 10px; height: 10px; stroke: #fff; stroke-width: 2.2; fill: none; opacity: 0; }
+  .task.done .check { background: var(--faint); border-color: var(--faint); }
+  .task.done .check svg { opacity: 1; }
+  .task.done .t { color: var(--faint); text-decoration: line-through; }
+  .t { flex: 1; }
+  .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .when.late { color: var(--late); }
+
+  .stream { border-left: 1px solid var(--line); margin-left: 4px; padding-left: 18px; }
+  .entry { position: relative; padding: 8px 0 12px; }
+  .entry::before { content: ""; position: absolute; left: -22px; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--win); border: 1.5px solid var(--faint); }
+  .entry .meta { font-size: 12px; color: var(--muted); }
+  .entry .meta b { font-weight: 600; color: var(--ink); }
+  .entry .body { margin-top: 2px; }
+  .entry .body p { margin: 2px 0; }
+  .entry.note::before { border-color: var(--accent); background: var(--accent); }
+  .tag { color: var(--accent); }
+  code { font: 12.5px var(--mono); background: var(--side); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+  .inputbar { position: sticky; bottom: -28px; margin: 24px -36px -28px; padding: 12px 36px 16px; background: var(--win); border-top: 1px solid var(--line); }
+  .inputbar div { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; color: var(--faint); display: flex; justify-content: space-between; }
+
+  /* układ B */
+  .split { display: grid; grid-template-columns: 300px 1fr; height: 580px; }
+  .col { overflow: auto; }
+  .col.left { border-right: 1px solid var(--line); padding: 16px 18px; background: var(--side); }
+  .colhead { display: flex; gap: 2px; background: var(--chrome); border: 1px solid var(--line); border-radius: 7px; padding: 2px; margin-bottom: 14px; }
+  .colhead span { flex: 1; text-align: center; padding: 4px; border-radius: 5px; font-size: 13px; color: var(--muted); }
+  .colhead span.on { background: var(--win); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .notelist { border-bottom: 1px solid var(--line); display: flex; gap: 0; overflow-x: auto; background: var(--side); }
+  .notelist span { padding: 9px 14px; font-size: 13px; color: var(--muted); border-right: 1px solid var(--line); white-space: nowrap; }
+  .notelist span.on { background: var(--win); color: var(--ink); font-weight: 600; }
+  .doc { padding: 26px 36px; max-width: 680px; }
+  .doc h1 { font-size: 22px; margin: 0 0 2px; font-weight: 600; }
+  .doc h2 { font-size: 15px; margin: 20px 0 6px; }
+  .doc pre { font: 12.5px/1.5 var(--mono); background: var(--side); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow: auto; }
+  .doc ol { padding-left: 20px; }
+
+  /* szybki zapis */
+  .desk { height: 520px; border-radius: 8px; border: 1px solid var(--line); background:
+      linear-gradient(var(--page), var(--page)); position: relative; overflow: hidden; display: flex; justify-content: center; padding-top: 90px; }
+  .ghostwin { position: absolute; inset: 40px 60px auto 60px; height: 380px; border: 1px solid var(--line); border-radius: 8px; background: var(--win); opacity: .5; }
+  .ghostwin::before { content: ""; display: block; height: 30px; background: var(--chrome); border-bottom: 1px solid var(--line); }
+  .ghostwin i { display: block; height: 8px; margin: 16px 20px 0; background: var(--line); border-radius: 4px; }
+  .capture { position: relative; width: min(560px, 92%); align-self: flex-start; background: var(--win); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.06), 0 20px 50px rgba(0,0,0,.16); }
+  .capture .modes { display: flex; gap: 2px; padding: 10px 12px 0; }
+  .capture .modes button { border: 0; background: none; padding: 4px 10px; border-radius: 5px; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .capture .modes button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .capture .modes .hint { margin-left: auto; font-size: 12px; color: var(--faint); align-self: center; }
+  .capture input, .capture textarea { display: block; width: 100%; border: 0; outline: 0; background: none; padding: 10px 16px 12px; font-size: 17px; resize: none; }
+  .capture textarea { font-size: 15px; height: 140px; padding-top: 8px; }
+  .capture .parsed { min-height: 34px; padding: 0 16px 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .capture footer { display: flex; gap: 14px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); background: var(--side); border-radius: 0 0 10px 10px; }
+  .saved { margin-top: 14px; }
+  .saved .task { padding: 6px 2px; }
+  .typebadge { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+
+  /* mapy */
+  .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1100px) { .maps { grid-template-columns: 1fr; } }
+  .maps .window svg.board { display: block; width: 100%; height: auto; }
+  .maps h4 { margin: 0 0 8px; font-size: 14px; }
+  .maps .cap { font-size: 13px; color: var(--muted); margin: 8px 2px 0; }
+  .board text { font: 12.5px var(--font); fill: var(--ink); }
+  .board .muted { fill: var(--muted); font-size: 11px; }
+  .board .card { fill: var(--win); stroke: var(--line); }
+  .board .link { stroke: var(--faint); fill: none; stroke-width: 1.3; }
+  .board .bg { fill: var(--side); }
+  .board .dot { fill: var(--line); }
+  .board .root { fill: var(--accent-soft); stroke: var(--accent); }
+  .board .roottext { fill: var(--accent); font-weight: 600; }
+  .board .group { fill: none; stroke: var(--faint); stroke-dasharray: 4 4; }
+  .board .chk { fill: none; stroke: var(--faint); stroke-width: 1.4; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
+  <symbol id="i-today" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2 9h3.5l1 2h3l1-2H14"/><path d="M3.5 3h9L14 9v4H2V9z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 16 16"><path d="M2 8h10M9 4.5 12.5 8 9 11.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5V14.5H4z"/><path d="M6 8h4.5M6 11h4.5"/></symbol>
+  <symbol id="i-map" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><circle cx="2.8" cy="3.5" r="1.3"/><circle cx="13.2" cy="3.5" r="1.3"/><circle cx="13.2" cy="12.5" r="1.3"/><path d="M6.4 6.9 3.9 4.3M9.6 6.9l2.5-2.6M9.6 9.1l2.5 2.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 10 10"><path d="M1.8 5.2 4 7.3 8.2 2.7"/></symbol>
+</svg>
+
+<header class="top">
+  <h1>Zapiski: propozycje interfejsu</h1>
+  <p>Cztery makiety. Okienko szybkiego zapisu działa naprawdę: pisz po polsku, a daty zostaną rozpoznane. W pozostałych widokach możesz odhaczać zadania.</p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-view="v-capture" aria-selected="true">1. Szybki zapis</button>
+  <button role="tab" data-view="v-journal" aria-selected="false">2. Układ A: Dziennik</button>
+  <button role="tab" data-view="v-split" aria-selected="false">3. Układ B: Zadania | Notatki</button>
+  <button role="tab" data-view="v-maps" aria-selected="false">4. Mapa myśli</button>
+</nav>
+
+<main>
+
+<!-- 1. SZYBKI ZAPIS -->
+<section class="view active" id="v-capture">
+  <div>
+    <div class="desk">
+      <div class="ghostwin"><i style="width:40%"></i><i style="width:70%"></i><i style="width:55%"></i><i style="width:62%"></i></div>
+      <div class="capture" id="capture">
+        <div class="modes">
+          <button data-mode="task" class="on">Zadanie</button>
+          <button data-mode="note">Notatka</button>
+          <span class="hint"><kbd>Tab</kbd> zmienia</span>
+        </div>
+        <input id="capInput" autocomplete="off" spellcheck="false" placeholder="Co trzeba zrobić?" value="zadzwonić do Marka w sprawie faktury jutro 10:00">
+        <textarea id="capArea" hidden spellcheck="false" placeholder="Tytuł w pierwszej linii&#10;&#10;Treść…"></textarea>
+        <div class="parsed" id="capParsed"></div>
+        <footer id="capFooter"></footer>
+      </div>
+    </div>
+    <div class="saved" id="saved"></div>
+  </div>
+  <aside class="notes">
+    <h2>Okienko szybkiego zapisu</h2>
+    <p>Wywołujesz je skrótem <kbd>Ctrl</kbd>+<kbd>Space</kbd> z dowolnego programu. Wpisujesz i naciskasz Enter, a okienko znika.</p>
+    <h3>Rozwiązuje punkt 1</h3>
+    <p>Zadanie i notatka to jedno pole. <kbd>Tab</kbd> przełącza typ, więc nie musisz wybierać aplikacji ani miejsca.</p>
+    <h3>Spróbuj wpisać</h3>
+    <ul>
+      <li><code>raport pt</code></li>
+      <li><code>wysłać ofertę za 3 dni o 9</code></li>
+      <li><code>przegląd umowy 20.11</code></li>
+      <li><code>backup dziś 16:30</code></li>
+    </ul>
+    <h3>Bez</h3>
+    <ul><li>wyboru projektu, listy i priorytetu</li><li>klikania w kalendarz</li></ul>
+  </aside>
+</section>
+
+<!-- 2. DZIENNIK -->
+<section class="view" id="v-journal">
+  <div class="window">
+    <div class="titlebar">Zapiski <div class="winctl"><span><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></span><span><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div></div>
+    <div class="app">
+      <div class="sidebar">
+        <div class="search"><svg class="ico"><use href="#i-search"/></svg>Szukaj<kbd>Ctrl K</kbd></div>
+        <div class="navitem on"><svg class="ico"><use href="#i-today"/></svg>Dziś<span class="count">4</span></div>
+        <div class="navitem"><svg class="ico"><use href="#i-next"/></svg>Nadchodzące<span class="count">7</span></div>
+        <div class="navitem"><svg class="ico"><use href="#i-inbox"/></svg>Bez terminu<span class="count">12</span></div>
+        <div class="navlabel">Wiedza</div>
+        <div class="navitem"><svg class="ico"><use href="#i-note"/></svg>Notatki<span class="count">38</span></div>
+        <div class="navitem"><svg class="ico"><use href="#i-map"/></svg>Mapy<span class="count">3</span></div>
+      </div>
+      <div class="content">
+        <h2 class="todayTitle"></h2>
+        <div class="sub">4 do zrobienia · 1 zaległe</div>
+
+        <div class="blockhead">Do zrobienia</div>
+        <div class="tasks">
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Odpisać na maila od księgowości</span><span class="when late">wczoraj</span></div>
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Zadzwonić do Marka w sprawie faktury</span><span class="when">10:00</span></div>
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Przegląd PR-a z migracją bazy</span><span class="when">13:30</span></div>
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Zamówić nowy zasilacz do laptopa</span><span class="when"></span></div>
+          <div class="task done"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Wysłać listę obecności</span><span class="when">9:00</span></div>
+        </div>
+
+        <div class="blockhead">Zapisane dziś</div>
+        <div class="stream">
+          <div class="entry note"><div class="meta">09:12 · <b>Notatka</b></div>
+            <div class="body"><p><b>VPN po aktualizacji Windowsa</b></p><p>Po aktualizacji klient przestaje łączyć. Pomaga <code>ipconfig /flushdns</code> i ponowne wybranie profilu „Biuro”. Nie trzeba restartu.</p></div></div>
+          <div class="entry"><div class="meta">10:40 · Zadanie dodane</div>
+            <div class="body"><p>Przegląd PR-a z migracją bazy, dziś 13:30</p></div></div>
+          <div class="entry"><div class="meta">11:05 · Myśl</div>
+            <div class="body"><p>Raport miesięczny dałoby się generować automatycznie z eksportu CSV. <span class="tag">#pomysł</span></p></div></div>
+          <div class="entry note"><div class="meta">11:48 · <b>Notatka</b></div>
+            <div class="body"><p><b>Ustalenia ze spotkania: nowy formularz</b></p><p>Pole NIP opcjonalne, walidacja dopiero przy zapisie. Termin: koniec miesiąca.</p></div></div>
+        </div>
+
+        <div class="inputbar"><div>Zapisz coś…<span><kbd>Ctrl</kbd>+<kbd>Space</kbd> z dowolnego miejsca</span></div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h2>A: Dziennik</h2>
+    <p>Każdy dzień to jedna strona. U góry są zadania na dziś, pod nimi wszystko, co dziś zapisałeś, w kolejności.</p>
+    <h3>Za</h3>
+    <ul><li>Jedno miejsce do patrzenia, rano i wieczorem</li><li>Notatki i zadania żyją obok siebie, tak jak w papierowym kalendarzu</li><li>Działa nawet wtedy, gdy nigdy niczego nie porządkujesz</li></ul>
+    <h3>Przeciw</h3>
+    <ul><li>Starszą notatkę znajdziesz raczej wyszukiwarką niż przeglądaniem</li></ul>
+    <span class="pick">Moja rekomendacja</span>
+  </aside>
+</section>
+
+<!-- 3. ZADANIA | NOTATKI -->
+<section class="view" id="v-split">
+  <div class="window">
+    <div class="titlebar">Zapiski <div class="winctl"><span><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></span><span><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div></div>
+    <div class="split">
+      <div class="col left">
+        <div class="search"><svg class="ico"><use href="#i-search"/></svg>Szukaj<kbd>Ctrl K</kbd></div>
+        <div class="blockhead" style="margin-top:6px">Dziś</div>
+        <div class="tasks">
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Odpisać księgowości</span><span class="when late">wczoraj</span></div>
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Zadzwonić do Marka</span><span class="when">10:00</span></div>
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Przegląd PR-a</span><span class="when">13:30</span></div>
+        </div>
+        <div class="blockhead">Jutro</div>
+        <div class="tasks">
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Demo dla klienta</span><span class="when">11:00</span></div>
+        </div>
+        <div class="blockhead">W tym tygodniu</div>
+        <div class="tasks">
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Raport miesięczny</span><span class="when">pt</span></div>
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Urlop: złożyć wniosek</span><span class="when">pt</span></div>
+        </div>
+        <div class="blockhead">Kiedyś</div>
+        <div class="tasks">
+          <div class="task"><button class="check"><svg><use href="#i-check"/></svg></button><span class="t">Przeczytać dokumentację nowego API</span><span class="when"></span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="notelist"><span class="on">VPN po aktualizacji</span><span>Ustalenia: nowy formularz</span><span>Wdrożenie krok po kroku</span><span>+ nowa</span></div>
+        <div class="doc">
+          <h1>VPN po aktualizacji Windowsa</h1>
+          <div class="sub" style="margin-bottom:10px">utworzono dziś 09:12 · <span class="tag">#it</span></div>
+          <p>Po zbiorczej aktualizacji klient VPN przestaje się łączyć i wisi na „Uwierzytelnianie…”.</p>
+          <h2>Co pomaga</h2>
+          <ol><li>Rozłączyć VPN.</li><li>W terminalu:</li></ol>
+          <pre>ipconfig /flushdns</pre>
+          <ol start="3"><li>Wybrać ponownie profil „Biuro” i połączyć.</li></ol>
+          <h2>Czego nie robić</h2>
+          <p>Reinstalacja klienta nic nie daje i wymaga admina.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h2>B: Zadania | Notatki</h2>
+    <p>Dwa panele obok siebie: po lewej lista zadań pogrupowana według terminu, po prawej notatki jak w edytorze, z kartami.</p>
+    <h3>Za</h3>
+    <ul><li>Wyraźny podział na „do zrobienia” i „do zapamiętania”</li><li>Wygodne do pisania dłuższej dokumentacji</li></ul>
+    <h3>Przeciw</h3>
+    <ul><li>Wraca problem „gdzie to wpisać?”</li><li>Krótka myśl nie pasuje ani tu, ani tu</li></ul>
+  </aside>
+</section>
+
+<!-- 4. MAPY -->
+<section class="view" id="v-maps">
+  <div class="maps">
+    <div>
+      <h4>Drzewo (układa się samo)</h4>
+      <div class="window">
+        <div class="titlebar">Mapa: Migracja serwera plików <div class="winctl"><span><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div></div>
+        <svg class="board" viewBox="0 0 560 340">
+          <rect class="bg" width="560" height="340"/>
+          <path class="link" d="M335 170 C 370 170, 370 70, 400 70"/>
+          <path class="link" d="M335 170 C 370 170, 370 140, 400 140"/>
+          <path class="link" d="M335 170 C 370 170, 370 210, 400 210"/>
+          <path class="link" d="M335 170 C 370 170, 370 280, 400 280"/>
+          <path class="link" d="M225 170 C 190 170, 190 105, 160 105"/>
+          <path class="link" d="M225 170 C 190 170, 190 235, 160 235"/>
+          <path class="link" d="M40 105 C 25 105, 25 60, 40 60" style="display:none"/>
+          <rect class="root" x="225" y="152" width="110" height="36" rx="7"/>
+          <text class="roottext" x="280" y="174" text-anchor="middle">Migracja</text>
+          <rect class="card" x="400" y="55" width="140" height="30" rx="6"/><text x="412" y="74">Backup przed</text>
+          <rect class="card" x="400" y="125" width="140" height="30" rx="6"/><text x="412" y="144">Uprawnienia grup</text>
+          <rect class="card" x="400" y="195" width="140" height="30" rx="6"/><circle class="chk" cx="418" cy="210" r="6"/><text x="430" y="214">Test na kopii</text>
+          <rect class="card" x="400" y="265" width="140" height="30" rx="6"/><text x="412" y="284">Termin: pt 20:00</text>
+          <rect class="card" x="20" y="90" width="140" height="30" rx="6"/><text x="32" y="109">Ryzyka</text>
+          <rect class="card" x="20" y="220" width="140" height="30" rx="6"/><text x="32" y="239">Kogo uprzedzić?</text>
+          <text class="muted" x="20" y="325">Enter: obok · Tab: poniżej · strzałki: ruch</text>
+        </svg>
+      </div>
+      <p class="cap">Piszesz jak listę, a mapa rysuje się sama. Nic nie trzeba przeciągać ani układać.</p>
+      <span class="pick">Moja rekomendacja</span>
+    </div>
+    <div>
+      <h4>Wolna tablica</h4>
+      <div class="window">
+        <div class="titlebar">Mapa: Raport miesięczny <div class="winctl"><span><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div></div>
+        <svg class="board" viewBox="0 0 560 340">
+          <defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle class="dot" cx="2" cy="2" r="1"/></pattern></defs>
+          <rect class="bg" width="560" height="340"/><rect width="560" height="340" fill="url(#dots)"/>
+          <rect class="group" x="24" y="24" width="300" height="190" rx="10"/>
+          <text class="muted" x="38" y="44">Raport miesięczny</text>
+          <path class="link" d="M180 90 L 230 150"/>
+          <path class="link" d="M120 105 L 110 160"/>
+          <path class="link" d="M300 170 C 360 170, 360 250, 400 250"/>
+          <rect class="card" x="44" y="60" width="200" height="44" rx="6"/><text x="56" y="80">Generować z eksportu CSV</text><text class="muted" x="56" y="96">myśl · 11:05</text>
+          <rect class="card" x="44" y="160" width="140" height="36" rx="6"/><text x="56" y="183">Dane z CRM?</text>
+          <rect class="card" x="200" y="150" width="110" height="36" rx="6"/><text x="212" y="173">Zapytać Anię</text>
+          <rect class="card" x="400" y="232" width="140" height="40" rx="6"/><circle class="chk" cx="418" cy="252" r="6"/><text x="430" y="256">Prototyp do 15.11</text>
+          <rect class="card" x="380" y="60" width="150" height="70" rx="6" transform="rotate(-1.5 455 95)"/><text x="392" y="82">Szablon z poprzedniego</text><text x="392" y="98">kwartału jest na dysku</text><text x="392" y="114">„Raporty/2026”</text>
+        </svg>
+      </div>
+      <p class="cap">Kafelki stawiasz gdziekolwiek i łączysz strzałkami. Daje więcej swobody, ale trzeba samemu dbać o porządek.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <h2>Mapa myśli</h2>
+    <p>Napisałeś, że nie wiesz, więc tu są obie wersje.</p>
+    <h3>Ważne w obu</h3>
+    <ul><li>Kafelek z kółkiem to normalne zadanie. Odhaczysz je na mapie albo w widoku „Dziś”, a stan jest ten sam</li><li>Do mapy możesz przeciągnąć dowolny zapisany wpis</li></ul>
+    <h3>Kiedy</h3>
+    <p>Mapy proponuję zrobić w wersji 0.2, po tym, jak podstawa się sprawdzi.</p>
+  </aside>
+</section>
+
+</main>
+
+<script>
+  // zakładki
+  const tabs = document.querySelectorAll('nav.tabs button');
+  tabs.forEach(b => b.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('section.view').forEach(s => s.classList.toggle('active', s.id === b.dataset.view));
+  }));
+
+  // odhaczanie
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.check');
+    if (c) c.closest('.task').classList.toggle('done');
+  });
+
+  // daty
+  const NOW = new Date();
+  const WD_SHORT = ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
+  const WD_LONG = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+  const MONTHS = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+  document.querySelectorAll('.todayTitle').forEach(h => {
+    const d = WD_LONG[NOW.getDay()];
+    h.textContent = d[0].toUpperCase() + d.slice(1) + ', ' + NOW.getDate() + ' ' + MONTHS[NOW.getMonth()];
+  });
+
+  const WEEKDAYS = [
+    [/^(nd|niedz|niedziela|niedzielę|niedziele)$/, 0],
+    [/^(pn|pon|poniedziałek|poniedzialek)$/, 1],
+    [/^(wt|wtorek)$/, 2],
+    [/^(śr|sr|środa|środę|sroda|srode)$/, 3],
+    [/^(czw|czwartek)$/, 4],
+    [/^(pt|pią|piątek|piatek)$/, 5],
+    [/^(sob|sobota|sobotę|sobote)$/, 6],
+  ];
+
+  function addDays(base, n) { const d = new Date(base); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; }
+
+  // Zwraca { title, date, time } — rozpoznane słowa są usuwane z tytułu.
+  function parse(text) {
+    const toks = text.trim().split(/\s+/).filter(Boolean);
+    const used = new Set();
+    let date = null, time = null;
+    const low = i => (toks[i] || '').toLowerCase().replace(/[,.]$/, '');
+
+    for (let i = 0; i < toks.length; i++) {
+      const t = low(i);
+      if (['dziś', 'dzis', 'dzisiaj'].includes(t)) { date = addDays(NOW, 0); used.add(i); continue; }
+      if (t === 'jutro') { date = addDays(NOW, 1); used.add(i); continue; }
+      if (t === 'pojutrze') { date = addDays(NOW, 2); used.add(i); continue; }
+      if (t === 'za') {
+        if (['tydzień', 'tydzien'].includes(low(i + 1))) { date = addDays(NOW, 7); used.add(i).add(i + 1); i++; continue; }
+        if (/^\d+$/.test(low(i + 1)) && /^(dni|dzień|dzien)$/.test(low(i + 2))) { date = addDays(NOW, +low(i + 1)); used.add(i).add(i + 1).add(i + 2); i += 2; continue; }
+      }
+      const wd = WEEKDAYS.find(([re]) => re.test(t));
+      if (wd) {
+        let diff = (wd[1] - NOW.getDay() + 7) % 7 || 7;
+        date = addDays(NOW, diff); used.add(i);
+        if (['w', 'we'].includes(low(i - 1))) used.add(i - 1);
+        continue;
+      }
+      let m = (toks[i] || '').match(/^(\d{1,2})\.(\d{1,2})\.?$/);
+      if (m && +m[2] >= 1 && +m[2] <= 12) {
+        let d = new Date(NOW.getFullYear(), +m[2] - 1, +m[1]);
+        if (d < addDays(NOW, 0)) d.setFullYear(d.getFullYear() + 1);
+        date = d; used.add(i);
+        if (low(i - 1) === 'do' || low(i - 1) === 'na') used.add(i - 1);
+        continue;
+      }
+      m = t.match(/^(\d{1,2}):(\d{2})$/);
+      if (m && +m[1] < 24 && +m[2] < 60) { time = m[1] + ':' + m[2]; used.add(i); if (low(i - 1) === 'o') used.add(i - 1); continue; }
+      if (t === 'o' && /^\d{1,2}$/.test(low(i + 1)) && +low(i + 1) < 24) { time = low(i + 1) + ':00'; used.add(i).add(i + 1); i++; continue; }
+    }
+    if (time && !date) date = addDays(NOW, 0);
+    return { title: toks.filter((_, i) => !used.has(i)).join(' '), date, time };
+  }
+
+  function fmtDate(d) {
+    const diff = Math.round((d - addDays(NOW, 0)) / 86400000);
+    const dm = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
+    const rel = diff === 0 ? 'dziś' : diff === 1 ? 'jutro' : diff === 2 ? 'pojutrze' : null;
+    return (rel ? rel + ', ' : '') + WD_SHORT[d.getDay()] + ' ' + dm;
+  }
+
+  // okienko szybkiego zapisu
+  const cap = document.getElementById('capture');
+  const input = document.getElementById('capInput');
+  const area = document.getElementById('capArea');
+  const parsedEl = document.getElementById('capParsed');
+  const footer = document.getElementById('capFooter');
+  const saved = document.getElementById('saved');
+  let mode = 'task';
+
+  function render() {
+    if (mode === 'task') {
+      const p = parse(input.value);
+      parsedEl.innerHTML = '';
+      if (p.date || p.time) {
+        parsedEl.append('Termin:');
+        if (p.date) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = fmtDate(p.date); parsedEl.append(c); }
+        if (p.time) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = p.time; parsedEl.append(c); }
+      } else if (input.value.trim()) {
+        parsedEl.textContent = 'Bez terminu. Trafi do „Bez terminu”.';
+      }
+      footer.innerHTML = '<span><kbd>Enter</kbd> zapisz</span><span><kbd>Tab</kbd> notatka</span><span><kbd>Esc</kbd> zamknij</span>';
+    } else {
+      parsedEl.innerHTML = '';
+      footer.innerHTML = '<span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> zapisz</span><span><kbd>Tab</kbd> zadanie</span><span><kbd>Esc</kbd> zamknij</span>';
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    cap.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    input.hidden = m !== 'task';
+    area.hidden = m !== 'note';
+    if (m === 'note' && !area.value && input.value) area.value = input.value + '\n\n';
+    if (m === 'task' && !input.value && area.value) input.value = area.value.split('\n')[0];
+    (m === 'task' ? input : area).focus();
+    render();
+  }
+
+  function save() {
+    const row = document.createElement('div');
+    row.className = 'task';
+    if (mode === 'task') {
+      const p = parse(input.value);
+      if (!p.title) return;
+      row.innerHTML = '<button class="check"><svg><use href="#i-check"/></svg></button><span class="t"></span><span class="when"></span>';
+      row.querySelector('.t').textContent = p.title;
+      row.querySelector('.when').textContent = [p.date && fmtDate(p.date), p.time].filter(Boolean).join(' · ');
+      input.value = '';
+    } else {
+      const [title, ...rest] = area.value.split('\n');
+      if (!title.trim()) return;
+      row.innerHTML = '<span class="t"><b></b><span class="typebadge">notatka</span></span><span class="when"></span>';
+      row.querySelector('b').textContent = title.trim();
+      row.querySelector('.when').textContent = rest.join(' ').trim().slice(0, 40);
+      area.value = '';
+    }
+    saved.prepend(row);
+    render();
+  }
+
+  cap.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  [input, area].forEach(el => el.addEventListener('keydown', e => {
+    if (e.key === 'Tab') { e.preventDefault(); setMode(mode === 'task' ? 'note' : 'task'); }
+    else if (e.key === 'Enter' && mode === 'task') { e.preventDefault(); save(); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
+    else if (e.key === 'Escape') { el.value = ''; render(); }
+  }));
+  input.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>
