@@ -48,7 +48,7 @@
   .page {
     height: 100%;
     overflow: auto;
-    padding: 28px 40px;
+    padding: 28px var(--pad);
   }
   h1 {
     font-size: 22px;

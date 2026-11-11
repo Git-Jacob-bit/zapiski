@@ -1,34 +1,55 @@
-//! Wpisy (zadania i notatki) w jednej tabeli SQLite.
+//! Wpisy (zadania i notatki), ustawienia i schemat bazy.
 
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::Local;
-use rusqlite::{params, Connection, Params, Row};
+use rusqlite::{params, Connection, OptionalExtension, Params, Row};
 use serde::{Deserialize, Serialize};
 
 pub type Result<T> = std::result::Result<T, String>;
 
-const SCHEMA: &str = "
-PRAGMA journal_mode = WAL;
-CREATE TABLE IF NOT EXISTS entries (
-    id         INTEGER PRIMARY KEY,
-    kind       TEXT NOT NULL CHECK (kind IN ('task', 'note')),
-    title      TEXT NOT NULL,
-    body       TEXT NOT NULL DEFAULT '',
-    due_date   TEXT,          -- RRRR-MM-DD
-    due_time   TEXT,          -- GG:MM
-    done_at    TEXT,          -- RRRR-MM-DD GG:MM:SS
-    created_at TEXT NOT NULL, -- czas lokalny, jak wyżej
-    updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS entries_due ON entries (due_date);
-CREATE INDEX IF NOT EXISTS entries_created ON entries (created_at);
-";
+/// Kolejne wersje schematu. Indeks + 1 trafia do `PRAGMA user_version`.
+/// Wolno tylko dopisywać na końcu — baza użytkownika mogła już przejść starsze kroki.
+const MIGRATIONS: &[&str] = &[
+    // 1: wpisy (v0.1)
+    "CREATE TABLE IF NOT EXISTS entries (
+         id         INTEGER PRIMARY KEY,
+         kind       TEXT NOT NULL CHECK (kind IN ('task', 'note')),
+         title      TEXT NOT NULL,
+         body       TEXT NOT NULL DEFAULT '',
+         due_date   TEXT,          -- RRRR-MM-DD
+         due_time   TEXT,          -- GG:MM
+         done_at    TEXT,          -- RRRR-MM-DD GG:MM:SS
+         created_at TEXT NOT NULL, -- czas lokalny, jak wyżej
+         updated_at TEXT NOT NULL
+     );
+     CREATE INDEX IF NOT EXISTS entries_due ON entries (due_date);
+     CREATE INDEX IF NOT EXISTS entries_created ON entries (created_at);",
+    // 2: mapy myśli i ustawienia (v0.3)
+    "CREATE TABLE maps (
+         id         INTEGER PRIMARY KEY,
+         created_at TEXT NOT NULL,
+         updated_at TEXT NOT NULL
+     );
+     CREATE TABLE map_nodes (
+         id        INTEGER PRIMARY KEY,
+         map_id    INTEGER NOT NULL REFERENCES maps (id) ON DELETE CASCADE,
+         parent_id INTEGER REFERENCES map_nodes (id) ON DELETE CASCADE,
+         position  INTEGER NOT NULL, -- kolejność wśród rodzeństwa, od 0
+         text      TEXT NOT NULL DEFAULT '',
+         entry_id  INTEGER REFERENCES entries (id) ON DELETE SET NULL
+     );
+     CREATE INDEX map_nodes_map ON map_nodes (map_id);
+     CREATE TABLE settings (
+         key   TEXT PRIMARY KEY,
+         value TEXT NOT NULL
+     );",
+];
 
-const COLS: &str = "id, kind, title, body, due_date, due_time, done_at, created_at, updated_at";
+pub(crate) const COLS: &str = "id, kind, title, body, due_date, due_time, done_at, created_at, updated_at";
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
     pub id: i64,
@@ -43,7 +64,7 @@ pub struct Entry {
 }
 
 /// Pola, które użytkownik może zmienić.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Fields {
     pub title: String,
@@ -66,9 +87,10 @@ pub struct Counts {
     pub upcoming: i64,
     pub undated: i64,
     pub notes: i64,
+    pub maps: i64,
 }
 
-fn entry(r: &Row) -> rusqlite::Result<Entry> {
+pub(crate) fn entry(r: &Row) -> rusqlite::Result<Entry> {
     Ok(Entry {
         id: r.get(0)?,
         kind: r.get(1)?,
@@ -82,20 +104,20 @@ fn entry(r: &Row) -> rusqlite::Result<Entry> {
     })
 }
 
-fn sql(e: rusqlite::Error) -> String {
+pub(crate) fn sql(e: rusqlite::Error) -> String {
     e.to_string()
 }
 
-fn now() -> String {
+pub fn now() -> String {
     Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
-fn today() -> String {
+pub fn today() -> String {
     Local::now().format("%Y-%m-%d").to_string()
 }
 
 /// Małe litery bez polskich znaków, żeby „zolw” znajdowało „Żółw”.
-fn fold(s: &str) -> String {
+pub(crate) fn fold(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .map(|c| match c {
@@ -116,19 +138,34 @@ pub struct Db(Mutex<Connection>);
 
 impl Db {
     pub fn open(path: &Path) -> Result<Self> {
-        Self::init(Connection::open(path).map_err(sql)?)
+        let conn = Connection::open(path).map_err(sql)?;
+        conn.pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))
+            .map_err(sql)?;
+        Self::init(conn)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn memory() -> Self {
+        Self::init(Connection::open_in_memory().unwrap()).unwrap()
     }
 
     fn init(conn: Connection) -> Result<Self> {
-        conn.execute_batch(SCHEMA).map_err(sql)?;
+        conn.pragma_update(None, "foreign_keys", true).map_err(sql)?;
+        let version: usize = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .map_err(sql)?;
+        for (i, step) in MIGRATIONS.iter().enumerate().skip(version) {
+            conn.execute_batch(&format!("BEGIN; {step} PRAGMA user_version = {}; COMMIT;", i + 1))
+                .map_err(|e| format!("Migracja bazy {}: {e}", i + 1))?;
+        }
         Ok(Self(Mutex::new(conn)))
     }
 
-    fn conn(&self) -> Result<MutexGuard<'_, Connection>> {
+    pub(crate) fn conn(&self) -> Result<MutexGuard<'_, Connection>> {
         self.0.lock().map_err(|e| e.to_string())
     }
 
-    fn select(&self, filter: &str, params: impl Params) -> Result<Vec<Entry>> {
+    pub(crate) fn select(&self, filter: &str, params: impl Params) -> Result<Vec<Entry>> {
         let conn = self.conn()?;
         let mut stmt = conn
             .prepare(&format!("SELECT {COLS} FROM entries WHERE {filter}"))
@@ -137,12 +174,12 @@ impl Db {
         rows.collect::<rusqlite::Result<_>>().map_err(sql)
     }
 
-    fn get(conn: &Connection, id: i64) -> Result<Entry> {
+    pub(crate) fn get(conn: &Connection, id: i64) -> Result<Entry> {
         conn.query_row(&format!("SELECT {COLS} FROM entries WHERE id = ?1"), [id], entry)
             .map_err(sql)
     }
 
-    pub fn add(&self, kind: &str, f: Fields) -> Result<Entry> {
+    pub(crate) fn insert(conn: &Connection, kind: &str, f: &Fields) -> Result<Entry> {
         if kind != "task" && kind != "note" {
             return Err(format!("Nieznany typ wpisu: {kind}"));
         }
@@ -150,7 +187,6 @@ impl Db {
         if kind == "task" && title.is_empty() {
             return Err("Zadanie musi mieć treść".into());
         }
-        let conn = self.conn()?;
         let ts = now();
         conn.execute(
             "INSERT INTO entries (kind, title, body, due_date, due_time, created_at, updated_at)
@@ -158,7 +194,12 @@ impl Db {
             params![kind, title, f.body, f.due_date, f.due_time, ts],
         )
         .map_err(sql)?;
-        Self::get(&conn, conn.last_insert_rowid())
+        Self::get(conn, conn.last_insert_rowid())
+    }
+
+    pub fn add(&self, kind: &str, f: Fields) -> Result<Entry> {
+        let conn = self.conn()?;
+        Self::insert(&conn, kind, &f)
     }
 
     pub fn update(&self, id: i64, f: Fields) -> Result<Entry> {
@@ -167,6 +208,12 @@ impl Db {
             "UPDATE entries SET title = ?2, body = ?3, due_date = ?4, due_time = ?5, updated_at = ?6
              WHERE id = ?1",
             params![id, f.title.trim(), f.body, f.due_date, f.due_time, now()],
+        )
+        .map_err(sql)?;
+        // Węzeł mapy powiązany z zadaniem pokazuje ten sam tekst.
+        conn.execute(
+            "UPDATE map_nodes SET text = ?2 WHERE entry_id = ?1",
+            params![id, f.title.trim()],
         )
         .map_err(sql)?;
         Self::get(&conn, id)
@@ -184,11 +231,26 @@ impl Db {
         Self::get(&conn, id)
     }
 
-    pub fn delete(&self, id: i64) -> Result<()> {
-        self.conn()?
-            .execute("DELETE FROM entries WHERE id = ?1", [id])
-            .map_err(sql)?;
-        Ok(())
+    /// Zwraca usunięty wpis, żeby dało się go przywrócić (`restore`).
+    pub fn delete(&self, id: i64) -> Result<Entry> {
+        let conn = self.conn()?;
+        let e = Self::get(&conn, id)?;
+        conn.execute("DELETE FROM entries WHERE id = ?1", [id]).map_err(sql)?;
+        Ok(e)
+    }
+
+    /// Wstawia wpis dokładnie w takiej postaci, w jakiej go usunięto.
+    pub fn restore(&self, e: Entry) -> Result<Entry> {
+        let conn = self.conn()?;
+        conn.execute(
+            &format!("INSERT INTO entries ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
+            params![
+                e.id, e.kind, e.title, e.body, e.due_date, e.due_time, e.done_at, e.created_at,
+                e.updated_at
+            ],
+        )
+        .map_err(sql)?;
+        Self::get(&conn, e.id)
     }
 
     pub fn day(&self, date: &str) -> Result<Day> {
@@ -229,6 +291,11 @@ impl Db {
         self.select("kind = 'note' ORDER BY updated_at DESC, id DESC", ())
     }
 
+    /// Wszystkie wpisy — do eksportu.
+    pub fn all(&self) -> Result<Vec<Entry>> {
+        self.select("1 ORDER BY created_at, id", ())
+    }
+
     /// Każde słowo zapytania musi wystąpić w tytule albo treści.
     pub fn search(&self, query: &str) -> Result<Vec<Entry>> {
         let words: Vec<String> = fold(query).split_whitespace().map(String::from).collect();
@@ -246,6 +313,15 @@ impl Db {
             .collect())
     }
 
+    /// Niezrobione zadania na `date` z godziną w przedziale (`after`, `until`].
+    pub fn due_between(&self, date: &str, after: &str, until: &str) -> Result<Vec<Entry>> {
+        self.select(
+            "kind = 'task' AND done_at IS NULL AND due_date = ?1 AND due_time > ?2 AND due_time <= ?3
+             ORDER BY due_time, id",
+            params![date, after, until],
+        )
+    }
+
     pub fn counts(&self) -> Result<Counts> {
         self.conn()?
             .query_row(
@@ -253,7 +329,8 @@ impl Db {
                     (SELECT count(*) FROM entries WHERE kind = 'task' AND done_at IS NULL AND due_date <= ?1),
                     (SELECT count(*) FROM entries WHERE kind = 'task' AND done_at IS NULL AND due_date > ?1),
                     (SELECT count(*) FROM entries WHERE kind = 'task' AND done_at IS NULL AND due_date IS NULL),
-                    (SELECT count(*) FROM entries WHERE kind = 'note')",
+                    (SELECT count(*) FROM entries WHERE kind = 'note'),
+                    (SELECT count(*) FROM maps)",
                 [today()],
                 |r| {
                     Ok(Counts {
@@ -261,39 +338,69 @@ impl Db {
                         upcoming: r.get(1)?,
                         undated: r.get(2)?,
                         notes: r.get(3)?,
+                        maps: r.get(4)?,
                     })
                 },
             )
             .map_err(sql)
     }
+
+    pub fn setting(&self, key: &str) -> Result<Option<String>> {
+        self.conn()?
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))
+            .optional()
+            .map_err(sql)
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.conn()?
+            .execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                [key, value],
+            )
+            .map_err(sql)?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn db() -> Db {
-        Db::init(Connection::open_in_memory().unwrap()).unwrap()
-    }
-
-    fn task(title: &str, due: Option<String>) -> Fields {
+    pub fn task(title: &str, due: Option<String>) -> Fields {
         Fields { title: title.into(), body: String::new(), due_date: due, due_time: None }
     }
 
-    fn shifted(days: i64) -> String {
+    pub fn shifted(days: i64) -> String {
         (Local::now().date_naive() + chrono::Duration::days(days))
             .format("%Y-%m-%d")
             .to_string()
     }
 
     #[test]
+    fn migrates_v1_database() {
+        // Baza z v0.1: tabela entries bez user_version.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute(
+            "INSERT INTO entries (kind, title, created_at, updated_at) VALUES ('note', 'stara', 'x', 'x')",
+            [],
+        )
+        .unwrap();
+        let db = Db::init(conn).unwrap();
+        assert_eq!(db.notes().unwrap().len(), 1);
+        assert_eq!(db.counts().unwrap().maps, 0);
+    }
+
+    #[test]
     fn empty_task_is_rejected() {
-        assert!(db().add("task", task("  ", None)).is_err());
+        assert!(Db::memory().add("task", task("  ", None)).is_err());
     }
 
     #[test]
     fn today_shows_overdue_and_stream() {
-        let db = db();
+        let db = Db::memory();
         let late = db.add("task", task("zaległe", Some(shifted(-2)))).unwrap();
         let now = db.add("task", task("na dziś", Some(today()))).unwrap();
         db.add("task", task("jutro", Some(shifted(1)))).unwrap();
@@ -309,7 +416,7 @@ mod tests {
 
     #[test]
     fn done_today_stays_visible_until_tomorrow() {
-        let db = db();
+        let db = Db::memory();
         let t = db.add("task", task("zaległe", Some(shifted(-1)))).unwrap();
         db.set_done(t.id, true).unwrap();
         assert_eq!(db.day(&today()).unwrap().tasks.len(), 1);
@@ -319,8 +426,18 @@ mod tests {
     }
 
     #[test]
+    fn delete_and_restore_keeps_everything() {
+        let db = Db::memory();
+        let t = db.add("task", task("x", Some(today()))).unwrap();
+        let t = db.set_done(t.id, true).unwrap();
+        let removed = db.delete(t.id).unwrap();
+        assert!(db.all().unwrap().is_empty());
+        assert_eq!(db.restore(removed).unwrap(), t);
+    }
+
+    #[test]
     fn search_ignores_case_and_polish_letters() {
-        let db = db();
+        let db = Db::memory();
         db.add("note", Fields { body: "Konfiguracja VPN po aktualizacji".into(), ..task("Łączność", None) })
             .unwrap();
         assert_eq!(db.search("lacznosc vpn").unwrap().len(), 1);
@@ -328,8 +445,29 @@ mod tests {
     }
 
     #[test]
+    fn due_between_for_reminders() {
+        let db = Db::memory();
+        let at = |time: &str| Fields { due_time: Some(time.into()), ..task("t", Some(today())) };
+        db.add("task", at("09:00")).unwrap();
+        let ten = db.add("task", at("10:00")).unwrap();
+        let done = db.add("task", at("10:00")).unwrap();
+        db.set_done(done.id, true).unwrap();
+        let found = db.due_between(&today(), "09:00", "10:00").unwrap();
+        assert_eq!(found.iter().map(|e| e.id).collect::<Vec<_>>(), vec![ten.id]);
+    }
+
+    #[test]
+    fn settings_roundtrip() {
+        let db = Db::memory();
+        assert_eq!(db.setting("x").unwrap(), None);
+        db.set_setting("x", "1").unwrap();
+        db.set_setting("x", "2").unwrap();
+        assert_eq!(db.setting("x").unwrap().as_deref(), Some("2"));
+    }
+
+    #[test]
     fn counts_by_bucket() {
-        let db = db();
+        let db = Db::memory();
         db.add("task", task("a", Some(today()))).unwrap();
         db.add("task", task("b", Some(shifted(3)))).unwrap();
         db.add("task", task("c", None)).unwrap();

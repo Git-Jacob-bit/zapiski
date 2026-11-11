@@ -1,0 +1,10 @@
+[package]
+name = "zapiski-core"
+version = "0.1.0"
+description = "Dane Zapisek: SQLite, kopie, eksport. Bez zależności od Tauri."
+edition = "2024"
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }

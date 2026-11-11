@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { api, type Fields, type Kind } from "./api";
+  import { api, isMobile, type Fields, type Kind } from "./api";
   import { dayFull, parseTask } from "./dates";
 
   type Props = {
@@ -81,7 +81,7 @@
   <div class="modes" role="tablist" aria-label="Typ wpisu">
     <button role="tab" aria-selected={mode === "task"} class:on={mode === "task"} onclick={() => setMode("task")}>Zadanie</button>
     <button role="tab" aria-selected={mode === "note"} class:on={mode === "note"} onclick={() => setMode("note")}>Notatka</button>
-    <span class="hint"><kbd>Tab</kbd> zmienia</span>
+    {#if !isMobile}<span class="hint"><kbd>Tab</kbd> zmienia</span>{/if}
   </div>
 
   <textarea
@@ -91,7 +91,9 @@
     {onkeydown}
     spellcheck="false"
     placeholder={mode === "task"
-      ? "Co trzeba zrobić? Termin dopisz normalnie, np. „raport pt 10:00”"
+      ? isMobile
+        ? "Co trzeba zrobić? np. „raport pt 10:00”"
+        : "Co trzeba zrobić? Termin dopisz normalnie, np. „raport pt 10:00”"
       : "Tytuł w pierwszej linii\nNiżej treść…"}
   ></textarea>
 
@@ -106,7 +108,9 @@
       Bez terminu
     {/if}
     <span class="keys">
-      {#if mode === "task"}
+      {#if isMobile}
+        <button class="save" onclick={save}>Zapisz</button>
+      {:else if mode === "task"}
         <span><kbd>Enter</kbd> zapisz</span>
       {:else}
         <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> zapisz</span>
@@ -196,6 +200,14 @@
     border-radius: 5px;
     background: var(--accent-soft);
     color: var(--accent);
+    font-weight: 600;
+  }
+  .save {
+    border: 0;
+    border-radius: 6px;
+    padding: 5px 14px;
+    background: var(--accent);
+    color: #fff;
     font-weight: 600;
   }
   .error {

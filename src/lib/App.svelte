@@ -1,26 +1,30 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { api, autostart, onChanged, type Counts, type Entry } from "./api";
+  import { api, onChanged, type Counts, type Entry } from "./api";
   import { addDays, fromIso, iso, today } from "./dates";
   import DayView from "./DayView.svelte";
   import Icon from "./Icon.svelte";
+  import MapsView from "./MapsView.svelte";
   import NotesView from "./NotesView.svelte";
   import Search from "./Search.svelte";
+  import SettingsView from "./SettingsView.svelte";
   import TaskList from "./TaskList.svelte";
+  import Toasts from "./Toasts.svelte";
+  import { undoLast } from "./toast.svelte";
 
   type View =
     | { name: "day"; date: string }
     | { name: "upcoming" }
     | { name: "undated" }
-    | { name: "notes"; id: number | null };
+    | { name: "notes"; id: number | null }
+    | { name: "maps"; id: number | null }
+    | { name: "settings" };
 
   let view = $state<View>({ name: "day", date: today() });
   /** Rośnie po każdej zmianie danych; widoki wtedy przeładowują listy. */
   let version = $state(0);
-  let counts = $state<Counts>({ today: 0, upcoming: 0, undated: 0, notes: 0 });
+  let counts = $state<Counts>({ today: 0, upcoming: 0, undated: 0, notes: 0, maps: 0 });
   let searchOpen = $state(false);
-  let shortcutOk = $state(true);
-  let autostartOn = $state<boolean | null>(null);
   let knownToday = today();
 
   function refresh() {
@@ -30,8 +34,6 @@
 
   onMount(() => {
     refresh();
-    api.shortcutOk().then((ok) => (shortcutOk = ok));
-    autostart.get().then((on) => (autostartOn = on));
     const unlisten = onChanged(refresh);
 
     // Okno bywa otwarte całymi dniami: po północy „Dziś” przechodzi na nowy dzień.
@@ -62,12 +64,18 @@
     else view = { name: "undated" };
   }
 
+  function isTyping(target: EventTarget | null) {
+    return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+  }
+
   function onkeydown(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (mod && key === "k") {
       e.preventDefault();
       searchOpen = true;
+    } else if (mod && key === "z" && !isTyping(e.target)) {
+      if (undoLast()) e.preventDefault();
     } else if (mod && key === "n") {
       e.preventDefault();
       newNote();
@@ -77,11 +85,16 @@
     }
   }
 
-  async function toggleAutostart() {
-    autostartOn = await autostart.set(!autostartOn);
-  }
-
   const onToday = $derived(view.name === "day" && view.date === today());
+
+  type NavItem = { label: string; short: string; icon: "today" | "next" | "inbox" | "note" | "map"; count: number; active: boolean; go: () => void };
+  const nav = $derived<NavItem[]>([
+    { label: "Dziś", short: "Dziś", icon: "today", count: counts.today, active: onToday, go: () => (view = { name: "day", date: today() }) },
+    { label: "Nadchodzące", short: "Później", icon: "next", count: counts.upcoming, active: view.name === "upcoming", go: () => (view = { name: "upcoming" }) },
+    { label: "Bez terminu", short: "Bez daty", icon: "inbox", count: counts.undated, active: view.name === "undated", go: () => (view = { name: "undated" }) },
+    { label: "Notatki", short: "Notatki", icon: "note", count: counts.notes, active: view.name === "notes", go: () => (view = { name: "notes", id: null }) },
+    { label: "Mapy myśli", short: "Mapy", icon: "map", count: counts.maps, active: view.name === "maps", go: () => (view = { name: "maps", id: null }) },
+  ]);
 </script>
 
 <svelte:window {onkeydown} />
@@ -89,40 +102,31 @@
 <div class="app">
   <aside>
     <button class="search" onclick={() => (searchOpen = true)}>
-      <Icon name="search" />Szukaj<kbd>Ctrl K</kbd>
+      <Icon name="search" /><span class="label">Szukaj</span><kbd>Ctrl K</kbd>
     </button>
 
     <nav>
-      <button class:on={onToday} onclick={() => (view = { name: "day", date: today() })}>
-        <Icon name="today" />Dziś
-        {#if counts.today}<span class="count">{counts.today}</span>{/if}
-      </button>
-      <button class:on={view.name === "upcoming"} onclick={() => (view = { name: "upcoming" })}>
-        <Icon name="next" />Nadchodzące
-        {#if counts.upcoming}<span class="count">{counts.upcoming}</span>{/if}
-      </button>
-      <button class:on={view.name === "undated"} onclick={() => (view = { name: "undated" })}>
-        <Icon name="inbox" />Bez terminu
-        {#if counts.undated}<span class="count">{counts.undated}</span>{/if}
-      </button>
-      <div class="label">Wiedza</div>
-      <button class:on={view.name === "notes"} onclick={() => (view = { name: "notes", id: null })}>
-        <Icon name="note" />Notatki
-        {#if counts.notes}<span class="count">{counts.notes}</span>{/if}
-      </button>
+      {#each nav as item, i (item.icon)}
+        {#if i === 3}<div class="group">Wiedza</div>{/if}
+        <button class:on={item.active} onclick={item.go}>
+          <Icon name={item.icon} />
+          <span class="label">{item.label}</span>
+          <span class="short">{item.short}</span>
+          {#if item.count}<span class="count">{item.count}</span>{/if}
+        </button>
+      {/each}
     </nav>
 
-    <footer>
-      {#if shortcutOk}
-        <p><kbd>Ctrl</kbd>+<kbd>Space</kbd> szybki zapis z każdego programu</p>
-      {:else}
-        <p class="warn">Skrót Ctrl+Space jest zajęty przez inny program. Szybki zapis działa z ikony w zasobniku.</p>
-      {/if}
-      {#if autostartOn !== null}
-        <label><input type="checkbox" checked={autostartOn} onchange={toggleAutostart} /> Uruchamiaj z systemem</label>
-      {/if}
-    </footer>
+    <button class="settings" class:on={view.name === "settings"} onclick={() => (view = { name: "settings" })}>
+      <Icon name="settings" /><span class="label">Ustawienia</span>
+    </button>
   </aside>
+
+  <!-- Na telefonie wyszukiwarka i ustawienia są u góry, a nawigacja na dole. -->
+  <div class="topbar">
+    <button class="ghost" onclick={() => (searchOpen = true)} aria-label="Szukaj"><Icon name="search" /></button>
+    <button class="ghost" class:on={view.name === "settings"} onclick={() => (view = { name: "settings" })} aria-label="Ustawienia"><Icon name="settings" /></button>
+  </div>
 
   <main>
     {#if view.name === "day"}
@@ -134,16 +138,17 @@
       />
     {:else if view.name === "upcoming" || view.name === "undated"}
       <TaskList kind={view.name} {version} />
+    {:else if view.name === "notes"}
+      <NotesView selectedId={view.id} {version} onselect={(id) => (view = { name: "notes", id })} oncreate={newNote} />
+    {:else if view.name === "maps"}
+      <MapsView selectedId={view.id} {version} onselect={(id) => (view = { name: "maps", id })} />
     {:else}
-      <NotesView
-        selectedId={view.id}
-        {version}
-        onselect={(id) => (view = { name: "notes", id })}
-        oncreate={newNote}
-      />
+      <SettingsView />
     {/if}
   </main>
 </div>
+
+<Toasts />
 
 {#if searchOpen}
   <Search onclose={() => (searchOpen = false)} onpick={open} />
@@ -154,8 +159,10 @@
     height: 100vh;
     display: grid;
     grid-template-columns: 210px 1fr;
+    grid-template-areas: "side main";
   }
   aside {
+    grid-area: side;
     background: var(--side);
     border-right: 1px solid var(--line);
     padding: 12px 8px;
@@ -163,6 +170,15 @@
     flex-direction: column;
     gap: 2px;
     min-height: 0;
+  }
+  main {
+    grid-area: main;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .topbar {
+    display: none;
   }
   .search {
     display: flex;
@@ -184,7 +200,8 @@
     flex-direction: column;
     gap: 2px;
   }
-  nav button {
+  nav button,
+  .settings {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -194,13 +211,18 @@
     background: none;
     text-align: left;
   }
-  nav button:hover {
+  nav button:hover,
+  .settings:hover {
     background: var(--hover);
   }
-  nav button.on {
+  nav button.on,
+  .settings.on {
     background: var(--accent-soft);
     color: var(--accent);
     font-weight: 600;
+  }
+  .short {
+    display: none;
   }
   .count {
     margin-left: auto;
@@ -208,33 +230,73 @@
     font-weight: 400;
     color: var(--faint);
   }
-  .label {
+  .group {
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--faint);
     padding: 14px 8px 4px;
   }
-  footer {
+  .settings {
     margin-top: auto;
-    padding: 8px;
-    font-size: 12px;
     color: var(--muted);
   }
-  footer p {
-    margin: 0 0 10px;
-  }
-  .warn {
-    color: var(--late);
-  }
-  label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  main {
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
+
+  /* Telefon i wąskie okno: dolny pasek zakładek. */
+  @media (max-width: 700px) {
+    .app {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: "top" "main" "side";
+    }
+    .topbar {
+      grid-area: top;
+      display: flex;
+      justify-content: flex-end;
+      gap: 4px;
+      padding: 6px 8px 0;
+    }
+    .topbar .ghost {
+      display: flex;
+      padding: 8px;
+    }
+    .topbar .on {
+      color: var(--accent);
+    }
+    aside {
+      flex-direction: row;
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      border-right: 0;
+      border-top: 1px solid var(--line);
+    }
+    .search,
+    .settings,
+    .group,
+    .label {
+      display: none;
+    }
+    nav {
+      flex: 1;
+      flex-direction: row;
+    }
+    nav button {
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 2px;
+      font-size: 11px;
+      position: relative;
+      text-align: center;
+    }
+    .short {
+      display: block;
+    }
+    .count {
+      position: absolute;
+      top: 2px;
+      left: calc(50% + 8px);
+      margin: 0;
+      font-size: 10px;
+    }
   }
 </style>

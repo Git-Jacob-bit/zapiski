@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { api, type Entry } from "./api";
   import { dayShort, timeOf } from "./dates";
+  import Markdown from "./Markdown.svelte";
+  import { removeEntry } from "./toast.svelte";
 
   // Rodzic tworzy edytor od nowa dla każdej notatki ({#key}), więc wartości
   // początkowe bierzemy raz. Odświeżenia listy nie nadpisują tego, co piszesz.
@@ -9,10 +11,12 @@
 
   let title = $state(untrack(() => entry.title));
   let body = $state(untrack(() => entry.body));
+  /** Sformatowany podgląd albo surowy tekst do pisania. Pusta notatka od razu do pisania. */
+  let editing = $state(untrack(() => !entry.body.trim()));
+  let area: HTMLTextAreaElement | undefined = $state();
   let dirty = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let confirmDelete = $state(false);
   let deleted = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   function schedule() {
     dirty = true;
@@ -27,14 +31,20 @@
     api.update(entry.id, { title: title.trim(), body, dueDate: null, dueTime: null });
   }
 
+  async function edit() {
+    editing = true;
+    await tick();
+    area?.focus();
+  }
+
+  function finish() {
+    save();
+    if (body.trim()) editing = false;
+  }
+
   function remove() {
-    if (!confirmDelete) {
-      confirmDelete = true;
-      setTimeout(() => (confirmDelete = false), 3000);
-      return;
-    }
     deleted = true;
-    api.remove(entry.id);
+    removeEntry(entry.id);
   }
 
   onDestroy(() => {
@@ -46,23 +56,53 @@
   function autofocusIfEmpty(node: HTMLInputElement) {
     if (!title) node.focus();
   }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === "Escape" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
+      e.preventDefault();
+      finish();
+    }
+  }
 </script>
 
 <div class="editor">
   <div class="top">
-    <span class="meta">
-      Utworzona {dayShort(entry.createdAt.slice(0, 10))} {timeOf(entry.createdAt)}
+    <span class="meta">Utworzona {dayShort(entry.createdAt.slice(0, 10))} {timeOf(entry.createdAt)}</span>
+    <span class="tools">
+      {#if editing}
+        <button class="ghost" onclick={finish} title="Ctrl+Enter albo Esc">Gotowe</button>
+      {:else}
+        <button class="ghost" onclick={edit}>Edytuj</button>
+      {/if}
+      <button class="ghost danger" onclick={remove}>Usuń</button>
     </span>
-    <button class="ghost danger" onclick={remove}>{confirmDelete ? "Na pewno usunąć?" : "Usuń notatkę"}</button>
   </div>
+
   <input class="title" placeholder="Tytuł" bind:value={title} oninput={schedule} onblur={save} use:autofocusIfEmpty />
-  <textarea
-    placeholder="Treść. Zwykły tekst — pisz jak w notatniku."
-    bind:value={body}
-    oninput={schedule}
-    onblur={save}
-    spellcheck="false"
-  ></textarea>
+
+  {#if editing}
+    <textarea
+      bind:this={area}
+      bind:value={body}
+      oninput={schedule}
+      onblur={finish}
+      {onkeydown}
+      spellcheck="false"
+      placeholder={"Treść. Możesz formatować:\n# Nagłówek    **pogrubienie**    `kod`\n- lista    - [ ] do odhaczenia\n```\nblok kodu\n```"}
+    ></textarea>
+  {:else}
+    <div class="view" title="Kliknij, żeby edytować">
+      <Markdown
+        source={body}
+        onclick={edit}
+        onchange={(next) => {
+          body = next;
+          dirty = true;
+          save();
+        }}
+      />
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -70,7 +110,7 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 20px 40px 24px;
+    padding: 20px var(--pad) 24px;
     max-width: 820px;
   }
   .top {
@@ -82,6 +122,10 @@
   .meta {
     font-size: 12px;
     color: var(--muted);
+  }
+  .tools {
+    display: flex;
+    gap: 2px;
   }
   .title {
     border: 0;
@@ -100,5 +144,12 @@
     resize: none;
     padding: 0;
     line-height: 1.6;
+    font-family: var(--mono);
+    font-size: 13.5px;
+  }
+  .view {
+    flex: 1;
+    overflow: auto;
+    cursor: text;
   }
 </style>

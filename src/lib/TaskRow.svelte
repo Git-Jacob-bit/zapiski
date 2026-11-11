@@ -2,6 +2,7 @@
   import { api, type Entry } from "./api";
   import { addDays, dayShort, iso, parseTask, today } from "./dates";
   import Icon from "./Icon.svelte";
+  import { removeEntry } from "./toast.svelte";
 
   type Props = {
     entry: Entry;
@@ -12,7 +13,6 @@
 
   let editing = $state(false);
   let draft = $state("");
-  let confirmDelete = $state(false);
 
   const done = $derived(entry.doneAt !== null);
   const late = $derived(!done && entry.dueDate !== null && entry.dueDate < today());
@@ -44,14 +44,6 @@
 
   function moveTo(date: string | null) {
     api.update(entry.id, { title: entry.title, body: entry.body, dueDate: date, dueTime: date ? entry.dueTime : null });
-  }
-
-  function remove() {
-    if (confirmDelete) api.remove(entry.id);
-    else {
-      confirmDelete = true;
-      setTimeout(() => (confirmDelete = false), 3000);
-    }
   }
 
   function autofocus(node: HTMLInputElement) {
@@ -89,18 +81,19 @@
     {/if}
   </div>
 
-  {#if !editing}
-    <div class="actions">
-      {#if !done && entry.dueDate !== tomorrow}
-        <button class="ghost" onclick={() => moveTo(tomorrow)}>Na jutro</button>
-      {/if}
-      {#if !done && entry.dueDate !== null}
-        <button class="ghost" onclick={() => moveTo(null)}>Bez terminu</button>
-      {/if}
-      <button class="ghost danger" onclick={remove}>{confirmDelete ? "Na pewno?" : "Usuń"}</button>
-    </div>
-    {#if when}<span class="when" class:late>{when}</span>{/if}
-  {/if}
+  <!-- Widoczne po najechaniu albo podczas edycji (na telefonie: po dotknięciu treści).
+       mousedown nie zabiera fokusu z pola edycji, więc przyciski nie znikają spod palca. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="actions" onmousedown={(e) => e.preventDefault()}>
+    {#if !done && entry.dueDate !== tomorrow}
+      <button class="ghost" onclick={() => moveTo(tomorrow)}>Na jutro</button>
+    {/if}
+    {#if !done && entry.dueDate !== null}
+      <button class="ghost" onclick={() => moveTo(null)}>Bez terminu</button>
+    {/if}
+    <button class="ghost danger" onclick={() => removeEntry(entry.id)}>Usuń</button>
+  </div>
+  {#if when && !editing}<span class="when" class:late>{when}</span>{/if}
 </div>
 
 <style>

@@ -27,7 +27,7 @@
   });
 </script>
 
-<div class="notes">
+<div class="notes" class:selected={selectedId !== null}>
   <div class="list">
     <button class="new" onclick={oncreate}><Icon name="plus" />Nowa notatka <kbd>Ctrl N</kbd></button>
     {#each notes as note (note.id)}
@@ -113,10 +113,29 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  @media (max-width: 700px) {
+    .notes {
+      grid-template-columns: 1fr;
+    }
+    .notes.selected .list,
+    .notes:not(.selected) .pane {
+      display: none;
+    }
+    .list {
+      border-right: 0;
+    }
+  }
   .pane {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
+  .pane > :global(.editor) {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
   .hint {
-    padding: 28px 40px;
+    padding: 28px var(--pad);
   }
 </style>

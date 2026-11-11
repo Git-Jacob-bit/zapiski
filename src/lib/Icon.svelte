@@ -1,5 +1,5 @@
 <script lang="ts">
-  type Name = "search" | "today" | "next" | "inbox" | "note" | "left" | "right" | "check" | "plus";
+  type Name = "search" | "today" | "next" | "inbox" | "note" | "left" | "right" | "check" | "plus" | "map" | "settings" | "back";
   let { name }: { name: Name } = $props();
 </script>
 
@@ -22,6 +22,14 @@
     <path d="M3.5 8.3 6.6 11.2 12.5 4.8" />
   {:else if name === "plus"}
     <path d="M8 3v10M3 8h10" />
+  {:else if name === "map"}
+    <circle cx="8" cy="8" r="2" /><circle cx="2.8" cy="3.5" r="1.3" /><circle cx="13.2" cy="3.5" r="1.3" /><circle cx="13.2" cy="12.5" r="1.3" />
+    <path d="M6.4 6.9 3.9 4.3M9.6 6.9l2.5-2.6M9.6 9.1l2.5 2.6" />
+  {:else if name === "settings"}
+    <circle cx="8" cy="8" r="2.2" />
+    <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" />
+  {:else if name === "back"}
+    <path d="M13 8H3M7 4 3 8l4 4" />
   {/if}
 </svg>
 

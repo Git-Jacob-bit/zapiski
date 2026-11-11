@@ -12,6 +12,14 @@
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Ubuntu, Cantarell, sans-serif;
   --mono: "Cascadia Mono", Consolas, "Ubuntu Mono", ui-monospace, monospace;
   color-scheme: light;
+  /* Poziomy margines treści; na telefonie mniejszy. */
+  --pad: 40px;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --pad: 16px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -99,4 +107,17 @@ kbd {
 .empty {
   color: var(--muted);
   margin: 8px 0;
+}
+
+/* Przycisk „wstecz” widoczny tylko na wąskim ekranie (lista ↔ edytor). */
+.back {
+  display: none !important;
+}
+@media (max-width: 700px) {
+  .back {
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+    margin: 8px var(--pad) 0;
+  }
 }

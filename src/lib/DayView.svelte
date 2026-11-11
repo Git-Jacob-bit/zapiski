@@ -111,7 +111,7 @@
   .scroll {
     flex: 1;
     overflow: auto;
-    padding: 28px 40px 24px;
+    padding: 28px var(--pad) 24px;
   }
   header {
     display: flex;
@@ -146,7 +146,7 @@
     padding-left: 18px;
   }
   .capture {
-    padding: 12px 40px 16px;
+    padding: 12px var(--pad) 16px;
     border-top: 1px solid var(--line);
   }
 </style>

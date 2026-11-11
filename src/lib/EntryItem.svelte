@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Entry } from "./api";
   import { timeOf } from "./dates";
+  import Markdown from "./Markdown.svelte";
   import TaskRow from "./TaskRow.svelte";
 
   let { entry, onopennote }: { entry: Entry; onopennote: (id: number) => void } = $props();
@@ -11,10 +12,18 @@
     {timeOf(entry.createdAt)} · {entry.kind === "note" ? "Notatka" : "Zadanie"}
   </div>
   {#if entry.kind === "note"}
-    <button class="card" onclick={() => onopennote(entry.id)}>
+    <!-- div zamiast button: w środku jest Markdown z blokami (nagłówki, listy). -->
+    <div
+      class="card"
+      role="button"
+      tabindex="0"
+      title="Otwórz notatkę"
+      onclick={() => onopennote(entry.id)}
+      onkeydown={(e) => e.key === "Enter" && onopennote(entry.id)}
+    >
       <span class="title">{entry.title || "Bez tytułu"}</span>
-      {#if entry.body}<span class="preview">{entry.body}</span>{/if}
-    </button>
+      {#if entry.body}<div class="preview"><Markdown source={entry.body} compact /></div>{/if}
+    </div>
   {:else}
     <TaskRow {entry} context={entry.createdAt.slice(0, 10)} />
   {/if}
@@ -46,13 +55,9 @@
     padding-left: 4px;
   }
   .card {
-    display: block;
-    width: 100%;
-    text-align: left;
-    border: 0;
-    background: none;
     padding: 4px;
     border-radius: 6px;
+    cursor: pointer;
   }
   .card:hover {
     background: var(--hover);
@@ -62,13 +67,7 @@
     font-weight: 600;
   }
   .preview {
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    white-space: pre-wrap;
-    color: var(--ink);
     margin-top: 2px;
+    pointer-events: none;
   }
 </style>

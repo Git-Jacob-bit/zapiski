@@ -37,17 +37,26 @@ Tutaj jest jedno pole do zapisywania, a typ wybierasz jednym klawiszem:
 - Win11 ma wbudowany WebView2, więc Tauri niczego dodatkowo nie instaluje.
 - Instalator NSIS w trybie `installMode: "currentUser"` instaluje się do `%LOCALAPPDATA%` bez uprawnień admina. Można też dać sam plik `.exe` (portable).
 - **Ryzyko:** firmowe polityki (AppLocker, Smart App Control, SmartScreen) mogą blokować niepodpisane `.exe` uruchamiane z katalogu użytkownika. **Pierwszy krok** to zbudować pusty „hello world” i sprawdzić, czy da się go uruchomić na firmowym laptopie, zanim zainwestujemy w resztę.
-- Dane w `%APPDATA%\zapiski\zapiski.db`, czyli też bez admina.
+- Dane w `%APPDATA%\pl.zapiski.notes\zapiski.db`, czyli też bez admina.
 
-## Do decyzji (patrz makiety)
+## Decyzje
 
-1. ~~**Układ główny**~~ **Wybrany: A „Dziennik”** (11.11.2026) — jeden strumień na dzień, zadania na górze.
-2. **Mapa myśli:** wolna tablica czy drzewo. Rekomendacja: **drzewo** z automatycznym układem (Enter = obok, Tab = poniżej), bo nie wymaga ręcznego układania. Mapa wchodzi dopiero w v0.2.
-3. Nazwa apki.
+1. **Układ główny: A „Dziennik”** (wybrany 11.11.2026).
+2. **Mapa myśli: drzewo** z automatycznym układem (Enter = obok, Tab = poniżej). Wybrane przeze mnie (Claude) przy pracy nocnej, bo nie wymaga ręcznego układania. Do zmiany, jeśli w praktyce będzie brakować wolnej tablicy.
+3. Nazwa „Zapiski” zostaje roboczo.
 
-## Plan
+## Zakres 1.0 (ustalony 11.11.2026 przy pracy nocnej)
 
-- **v0.0:** pusty build Tauri, test uruchomienia na firmowym Windowsie.
-- **v0.1 (napisane 11.11.2026, czeka na test):** okienko szybkiego zapisu + parser dat, Dziennik, Nadchodzące, Bez terminu, notatki (zwykły tekst, Markdown później), wyszukiwarka, ikona w trayu, autostart.
-- **v0.2:** mapy myśli.
-- **v0.3:** Android.
+Kryterium: apka, której da się używać na co dzień w pracy bez sięgania po inne narzędzie.
+
+| Wersja | Co |
+|---|---|
+| v0.0 | test uruchomienia na firmowym Windowsie |
+| v0.1 | szybki zapis (Ctrl+Space) z polskimi datami, Dziennik, Nadchodzące, Bez terminu, notatki, wyszukiwarka, zasobnik, autostart |
+| v0.2 | cofanie usunięcia (zamiast „Na pewno?”), notatki w Markdown z podglądem |
+| v0.3 | mapy myśli (drzewo); węzeł można zamienić w zadanie, które pojawia się w Dzienniku |
+| v0.4 | ustawienia, codzienna kopia zapasowa (14 dni), eksport wszystkiego do plików Markdown, przypomnienia (powiadomienie o godzinie zadania) |
+| v0.5 | własna ikona, układ na wąski ekran, Android (APK z GitHub Actions) |
+| **v1.0** | wydanie na GitHubie: Windows (instalator i .exe), Linux (.deb, AppImage), Android (.apk) |
+
+Celowo poza 1.0: synchronizacja (każda instalacja osobno, tak ustaliliśmy), zadania cykliczne, wolna tablica, priorytety i projekty.
