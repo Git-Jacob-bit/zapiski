@@ -65,18 +65,16 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
-    env:
-      NDK_VERSION: 27.2.12479018
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # Obraz ubuntu-latest ma już Android SDK, NDK i build-tools.
       - run: |
-          sdkmanager "ndk;$NDK_VERSION" "build-tools;35.0.0"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           version: 12
@@ -108,7 +106,7 @@ jobs:
             cp "$APK" out/zapiski-niepodpisany.apk
             exit 0
           fi
-          BT="$ANDROID_HOME/build-tools/35.0.0"
+          BT="$BUILD_TOOLS"
           echo "$ANDROID_KEYSTORE" | base64 -d > release.keystore
           "$BT/zipalign" -f -p 4 "$APK" aligned.apk
           "$BT/apksigner" sign --ks release.keystore --ks-pass env:ANDROID_KEY_PASSWORD \
@@ -120,7 +118,8 @@ jobs:
           path: out/*.apk
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Wydanie powstaje, nawet gdy padnie Linux albo Android — Windows jest najważniejszy.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.windows.result == 'success'
     needs: [windows, linux, android]
     runs-on: ubuntu-latest
     permissions:
@@ -131,10 +130,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # Ponowne uruchomienie (np. po ustawieniu sekretów do podpisu APK) dokłada pliki do istniejącego wydania.
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          find dist -type f
-          gh release create "$GITHUB_REF_NAME" --title "Zapiski ${GITHUB_REF_NAME#v}" \
-            --notes-file docs/WYDANIE.md \
-            $(find dist -type f \( -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.apk' \) ! -name '*niepodpisany*')
+          FILES=$(find dist -type f \( -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.apk' \) ! -name '*niepodpisany*')
+          echo "$FILES"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --title "Zapiski ${GITHUB_REF_NAME#v}" --notes-file docs/WYDANIE.md
+          gh release upload "$GITHUB_REF_NAME" $FILES --clobber
