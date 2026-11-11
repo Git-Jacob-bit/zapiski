@@ -67,6 +67,7 @@ mod tests {
         assert_eq!(names.len(), 2);
         assert_eq!(names.last().unwrap(), &copy);
         assert_eq!(Db::open(&copy).unwrap().all().unwrap().len(), 1);
+        drop(db); // Windows nie usunie katalogu z otwartą bazą
         fs::remove_dir_all(&dir).unwrap();
     }
 }

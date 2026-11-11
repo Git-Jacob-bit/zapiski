@@ -1,6 +1,9 @@
 # Zapiski
 
-Zadania i notatki w jednym miejscu. Tauri 2 + Svelte 5 + SQLite. Założenia są w [PROPOZYCJA.md](PROPOZYCJA.md), a pierwsze makiety w [propozycje/index.html](propozycje/index.html).
+Zadania, notatki i mapy myśli w jednym miejscu. Tauri 2 + Svelte 5 + SQLite. Windows, Linux, Android.
+Założenia i zakres są w [PROPOZYCJA.md](PROPOZYCJA.md), a pierwsze makiety w [propozycje/index.html](propozycje/index.html).
+
+Gotowe paczki są w zakładce **Releases** na GitHubie (od wersji 1.0).
 
 ## Jak używać
 
@@ -11,15 +14,40 @@ Zadania i notatki w jednym miejscu. Tauri 2 + Svelte 5 + SQLite. Założenia są
   - `Esc` albo kliknięcie obok chowa okienko. Niezapisany tekst zostaje na następny raz.
 - **Dziś**: zadania na dziś i zaległe, a pod nimi wszystko, co dziś zapisałeś. Strzałki u góry (albo `Alt+←/→`) przełączają na inne dni.
 - **Nadchodzące**: zadania z terminem od jutra. **Bez terminu**: zadania bez daty.
-- **Kliknięcie w zadanie** pozwala zmienić treść. Dopisanie terminu (np. „ jutro”) przenosi zadanie. Po najechaniu na zadanie są skróty: „Na jutro”, „Bez terminu”, „Usuń”.
-- **Notatki**: lista i edytor, który zapisuje się sam. `Ctrl+N` tworzy nową notatkę.
+- **Kliknięcie w zadanie** pozwala zmienić treść. Dopisanie terminu (np. „ jutro”) przenosi zadanie. Obok są skróty: „Na jutro”, „Bez terminu”, „Usuń”.
+- **Usunięcie** da się cofnąć przez kilka sekund (przycisk „Cofnij” albo `Ctrl+Z`).
+- **Notatki**: Markdown z podglądem. Kliknięcie w treść przełącza na edycję, a `Esc` z powrotem do podglądu. Checkboxy `- [ ]` da się klikać w podglądzie. `Ctrl+N` tworzy nową notatkę.
+- **Mapy myśli**: drzewo, które układa się samo.
+  - `Enter` dodaje węzeł obok, `Tab` pod spodem.
+  - `Shift+Tab` przenosi węzeł poziom wyżej, a `Alt+↑/↓` przesuwa go w górę i w dół.
+  - `Ctrl+Enter` zamienia węzeł w zadanie, które pojawia się w Dzienniku (termin dopisz w treści). Odhaczenie w jednym miejscu widać w drugim.
 - **`Ctrl+K`** szuka we wszystkim. Wielkość liter i polskie znaki nie mają znaczenia.
-- Zamknięcie okna chowa je do zasobnika (obok zegara), żeby `Ctrl+Space` dalej działał. Wyjście z aplikacji: prawy klik na ikonę → „Zakończ”.
-- Opcja „Uruchamiaj z systemem” jest na dole paska bocznego. Działa bez admina.
+- **Przypomnienia**: o godzinie zadania (np. „raport pt 10:00”) przychodzi powiadomienie systemowe. Można je wyłączyć w Ustawieniach.
+- Zamknięcie okna chowa je do zasobnika (obok zegara), żeby `Ctrl+Space` i przypomnienia dalej działały. Wyjście z aplikacji: prawy klik na ikonę → „Zakończ”.
+- **Ustawienia**:
+  - uruchamianie z systemem (bez admina),
+  - folder danych i kopii zapasowych,
+  - eksport wszystkiego do plików Markdown.
 
-Dane leżą w jednym pliku SQLite:
+## Dane
+
+Wszystko jest w jednym pliku SQLite:
 - Windows: `%APPDATA%\pl.zapiski.notes\zapiski.db`
 - Linux: `~/.local/share/pl.zapiski.notes/zapiski.db`
+
+Obok, w folderze `kopie`, apka robi raz dziennie kopię (`zapiski-RRRR-MM-DD.db`) i trzyma 14 ostatnich. Przywrócenie kopii: zamknij apkę (Zakończ), podmień `zapiski.db` na wybraną kopię i uruchom apkę ponownie.
+
+## Instalacja
+
+**Windows (także firmowy, bez admina):**
+- `Zapiski_*_x64-setup.exe` instaluje do `%LOCALAPPDATA%`, tylko dla bieżącego użytkownika.
+- `zapiski.exe` to wersja przenośna. Powiadomienia działają pewnie tylko w wersji zainstalowanej.
+
+Jeśli Windows zablokuje uruchomienie (SmartScreen: „Więcej informacji” → „Uruchom mimo to”; AppLocker: brak takiej opcji), zapisz dokładną treść komunikatu.
+
+**Linux:** `sudo apt install ./Zapiski_*_amd64.deb` albo AppImage. Globalny skrót działa pod X11. Pod Waylandem okienko otworzysz z ikony w zasobniku.
+
+**Android:** `zapiski.apk`. Pole zapisu jest na dole Dziennika, a nawigacja na dolnym pasku. Globalnego skrótu, zasobnika i eksportu na telefonie nie ma.
 
 ## Rozwój
 
@@ -29,37 +57,42 @@ pnpm dev          # sam interfejs w przeglądarce, na danych testowych w pamięc
 pnpm tauri dev    # cała aplikacja (wymaga Rusta i bibliotek poniżej)
 pnpm test         # testy parsera dat
 pnpm check        # typy
-cargo test --manifest-path src-tauri/Cargo.toml   # testy bazy
+cargo test -p zapiski-core --manifest-path src-tauri/Cargo.toml   # testy danych — bez bibliotek okienkowych
 ```
 
 W przeglądarce okienko szybkiego zapisu jest pod `http://localhost:1420/?window=capture`.
 
-Linux, jednorazowo (Ubuntu/Debian):
+Linux, jednorazowo (Ubuntu/Debian), żeby uruchomić `pnpm tauri dev`:
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-Globalny skrót na Linuksie działa pod X11. Pod Waylandem okienko otworzysz z ikony w zasobniku.
-
 ### Struktura
 
 | Plik | Co robi |
 |---|---|
-| `src-tauri/src/db.rs` | tabela `entries` i wszystkie zapytania, z testami |
-| `src-tauri/src/desktop.rs` | zasobnik, `Ctrl+Space`, autostart, jedna instancja |
+| `src-tauri/core/` | dane bez Tauri: schemat i migracje (`db.rs`), mapy (`maps.rs`), kopie (`backup.rs`), eksport (`export.rs`), z testami |
 | `src-tauri/src/lib.rs` | komendy wywoływane z interfejsu |
+| `src-tauri/src/background.rs` | przypomnienia i codzienna kopia |
+| `src-tauri/src/desktop.rs` | zasobnik, `Ctrl+Space`, autostart, jedna instancja |
 | `src/lib/dates.ts` | rozpoznawanie terminów po polsku, z testami |
 | `src/lib/api.ts` | wywołania backendu, a poza Tauri atrapa z `mock.ts` |
 | `src/lib/CaptureBox.svelte` | pole zapisu (okienko i dół Dziennika) |
-| `src/lib/App.svelte` | pasek boczny i przełączanie widoków |
+| `src/lib/App.svelte` | nawigacja i przełączanie widoków |
+| `src/lib/MapEditor.svelte` | edytor mapy myśli |
+| `assets/icon.svg` | źródło ikony (`pnpm tauri icon assets/icon.svg`) |
 
-## Windows (firmowy, bez admina)
+### Wydania
 
-`.exe` buduje GitHub Actions (`.github/workflows/build.yml`) po każdym pushu na `main`. Z przebiegu pobierz artefakt `zapiski-windows`. Są w nim dwa pliki:
+Push na `main` buduje Windows, Linux i Android (artefakty w przebiegu Actions). Tag `v*` dodatkowo tworzy wydanie z plikami do pobrania (`docs/WYDANIE.md` to jego opis).
 
-- `zapiski.exe`: wersja przenośna, uruchamiana bez instalacji,
-- `Zapiski_*_x64-setup.exe`: instalator, który instaluje tylko dla bieżącego użytkownika (`%LOCALAPPDATA%`), bez admina.
+APK musi być podpisany zawsze tym samym kluczem, inaczej aktualizacja wymaga odinstalowania (i utraty danych). Klucz leży lokalnie w `.secrets/` (poza gitem; zrób kopię). Żeby GitHub podpisywał APK sam, ustaw raz sekrety repo:
 
-Jeśli Windows zablokuje uruchomienie (SmartScreen: „Więcej informacji” → „Uruchom mimo to”; AppLocker: brak takiej opcji), zapisz dokładną treść komunikatu.
+```bash
+base64 -w0 .secrets/zapiski-release.keystore | gh secret set ANDROID_KEYSTORE
+gh secret set ANDROID_KEY_PASSWORD < .secrets/haslo.txt
+```
+
+Bez nich workflow zostawia `zapiski-niepodpisany.apk`.
