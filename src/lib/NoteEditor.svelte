@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { api, type Entry } from "./api";
   import { dayShort, timeOf } from "./dates";
   import Markdown from "./Markdown.svelte";
@@ -7,7 +7,7 @@
 
   // Rodzic tworzy edytor od nowa dla każdej notatki ({#key}), więc wartości
   // początkowe bierzemy raz. Odświeżenia listy nie nadpisują tego, co piszesz.
-  let { entry }: { entry: Entry } = $props();
+  let { entry, ondeleted }: { entry: Entry; ondeleted: () => void } = $props();
 
   let title = $state(untrack(() => entry.title));
   let body = $state(untrack(() => entry.body));
@@ -45,7 +45,14 @@
   function remove() {
     deleted = true;
     removeEntry(entry.id);
+    ondeleted();
   }
+
+  // Okno chowane do zasobnika albo zamykane — zapisz od razu, nie czekaj na zegar.
+  onMount(() => {
+    window.addEventListener("blur", save);
+    return () => window.removeEventListener("blur", save);
+  });
 
   onDestroy(() => {
     // Pusta notatka, z której wyszedłeś, nie zaśmieca listy.

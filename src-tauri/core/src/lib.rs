@@ -6,5 +6,5 @@ mod db;
 pub mod export;
 mod maps;
 
-pub use db::{now, today, Counts, Day, Db, Entry, Fields, Result};
+pub use db::{now, today, Counts, Day, Db, Entry, Fields, Removed, Result};
 pub use maps::{MapSummary, Node};

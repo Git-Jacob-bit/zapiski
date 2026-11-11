@@ -117,14 +117,19 @@ export function handle(cmd: string, a: Record<string, unknown>): unknown {
     case "delete_entry": {
       const e = find(a.id as number);
       entries.splice(entries.indexOf(e), 1);
-      for (const n of nodes) if (n.entryId === e.id) n.entryId = null;
+      const linked = nodes.filter((n) => n.entryId === e.id);
+      for (const n of linked) n.entryId = null;
       changed();
-      return { ...e };
+      return { entry: { ...e }, nodes: linked.map((n) => n.id) };
     }
-    case "restore_entry":
-      entries.push({ ...(a.entry as Entry) });
+    case "restore_entry": {
+      const r = a.removed as { entry: Entry; nodes: number[] };
+      const e = { ...r.entry, id: entries.some((x) => x.id === r.entry.id) ? nextId++ : r.entry.id };
+      entries.push(e);
+      for (const n of nodes) if (r.nodes.includes(n.id) && n.entryId === null) n.entryId = e.id;
       changed();
-      return a.entry;
+      return e;
+    }
     case "day": {
       const date = a.date as string;
       const tasks = entries

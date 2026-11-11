@@ -2,6 +2,7 @@
   import DOMPurify from "dompurify";
   import { marked } from "marked";
   import { api } from "./api";
+  import { taskMarkers } from "./markdown";
 
   type Props = {
     source: string;
@@ -19,13 +20,14 @@
     return onchange ? clean.replace(/(<input[^>]*?) disabled=""/g, "$1") : clean;
   });
 
-  const TASK = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\])/gm;
+  /** Pozycje znaczników „[ ]”/„[x]” w źródle, w kolejności checkboxów na ekranie. */
+  const markers = $derived(taskMarkers(source));
 
-  /** Przełącza n-ty checkbox w źródle. */
   function toggle(index: number) {
-    let i = 0;
-    const next = source.replace(TASK, (m, a, mark, b) => (i++ === index ? `${a}${mark === " " ? "x" : " "}${b}` : m));
-    onchange?.(next);
+    const at = markers[index];
+    if (at === undefined) return;
+    const flipped = source[at + 1] === " " ? "x" : " ";
+    onchange?.(source.slice(0, at + 1) + flipped + source.slice(at + 2));
   }
 
   function handleClick(e: MouseEvent) {

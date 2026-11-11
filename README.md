@@ -35,7 +35,10 @@ Wszystko jest w jednym pliku SQLite:
 - Windows: `%APPDATA%\pl.zapiski.notes\zapiski.db`
 - Linux: `~/.local/share/pl.zapiski.notes/zapiski.db`
 
-Obok, w folderze `kopie`, apka robi raz dziennie kopię (`zapiski-RRRR-MM-DD.db`) i trzyma 14 ostatnich. Przywrócenie kopii: zamknij apkę (Zakończ), podmień `zapiski.db` na wybraną kopię i uruchom apkę ponownie.
+Obok, w folderze `kopie`, apka robi raz dziennie kopię (`zapiski-RRRR-MM-DD.db`) i trzyma 14 ostatnich. Przywrócenie kopii:
+1. Zamknij apkę (ikona w zasobniku → Zakończ).
+2. Usuń `zapiski.db-wal` i `zapiski.db-shm`, jeśli leżą obok.
+3. Podmień `zapiski.db` na wybraną kopię i uruchom apkę.
 
 ## Instalacja
 

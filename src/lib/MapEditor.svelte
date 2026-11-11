@@ -186,7 +186,9 @@
   }
 
   // Mapa porzucona bez treści nie zostaje na liście.
+  let mapDeleted = false;
   onDestroy(() => {
+    if (mapDeleted) return;
     const draftRoot = root ? drafts.get(root.id) : undefined;
     if (nodes.length === 1 && root && !(draftRoot ?? root.text).trim()) api.mapDelete(mapId);
     else for (const id of drafts.keys()) flush(id);
@@ -198,6 +200,7 @@
       setTimeout(() => (confirmDelete = null), 3000);
       return;
     }
+    mapDeleted = true;
     await api.mapDelete(mapId);
     ondeleted();
   }
@@ -233,7 +236,9 @@
       />
       {#if n.dueDate}<span class="due">{dayShort(n.dueDate)}</span>{/if}
       {#if n.parentId !== null}
-        <span class="actions">
+        <!-- mousedown nie zabiera fokusu, więc pusty węzeł nie znika przed kliknięciem. -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span class="actions" onmousedown={(e) => e.preventDefault()}>
           <button class="mini" title="Zadanie ↔ zwykły węzeł (Ctrl+Enter)" onclick={() => toggleTask(n)}>
             {n.entryId !== null ? "Nie zadanie" : "Zadanie"}
           </button>

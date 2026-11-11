@@ -21,7 +21,8 @@
       .filter(Boolean)
       .join(" · "),
   );
-  const tomorrow = $derived(iso(addDays(new Date(), 1)));
+  // Liczone przy każdym użyciu — okno bywa otwarte przez północ.
+  const tomorrow = () => iso(addDays(new Date(), 1));
 
   function startEdit() {
     draft = entry.title;
@@ -32,13 +33,14 @@
   async function commit() {
     if (!editing) return;
     editing = false;
-    const p = parseTask(draft);
-    if (!p.title || (p.title === entry.title && !p.dueDate)) return;
+    const p = parseTask(draft, new Date(), false);
+    if (!p.title || (p.title === entry.title && !p.dueDate && !p.dueTime)) return;
     await api.update(entry.id, {
       title: p.title,
       body: entry.body,
-      dueDate: p.dueDate ?? entry.dueDate,
-      dueTime: p.dueDate ? p.dueTime : entry.dueTime,
+      // Dopisana sama godzina zostaje w dotychczasowym dniu (albo dziś, gdy zadanie nie miało daty).
+      dueDate: p.dueDate ?? (p.dueTime ? (entry.dueDate ?? today()) : entry.dueDate),
+      dueTime: p.dueTime ?? (p.dueDate ? null : entry.dueTime),
     });
   }
 
@@ -85,8 +87,8 @@
        mousedown nie zabiera fokusu z pola edycji, więc przyciski nie znikają spod palca. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="actions" onmousedown={(e) => e.preventDefault()}>
-    {#if !done && entry.dueDate !== tomorrow}
-      <button class="ghost" onclick={() => moveTo(tomorrow)}>Na jutro</button>
+    {#if !done && entry.dueDate !== tomorrow()}
+      <button class="ghost" onclick={() => moveTo(tomorrow())}>Na jutro</button>
     {/if}
     {#if !done && entry.dueDate !== null}
       <button class="ghost" onclick={() => moveTo(null)}>Bez terminu</button>

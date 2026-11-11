@@ -79,7 +79,7 @@ export type Parsed = { title: string; dueDate: string | null; dueTime: string | 
  * Rozpoznane słowa znikają z tytułu. Rozumie: dziś, jutro, pojutrze, dni tygodnia
  * (z „w/we/do/na” przed nimi), „za N dni”, „za tydzień”, 20.11, 20.11.2027, 14:30, „o 9”.
  */
-export function parseTask(text: string, now = new Date()): Parsed {
+export function parseTask(text: string, now = new Date(), timeMeansToday = true): Parsed {
   const toks = text.trim().split(/\s+/).filter(Boolean);
   const used = new Set<number>();
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -134,6 +134,8 @@ export function parseTask(text: string, now = new Date()): Parsed {
     }
   }
 
-  if (dueTime && !dueDate) dueDate = iso(base);
+  // Sama godzina przy nowym zadaniu znaczy „dziś”. Przy edycji (`timeMeansToday = false`)
+  // zostawiamy datę pustą, żeby wywołujący zachował dotychczasowy dzień.
+  if (dueTime && !dueDate && timeMeansToday) dueDate = iso(base);
   return { title: toks.filter((_, i) => !used.has(i)).join(" "), dueDate, dueTime };
 }

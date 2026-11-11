@@ -57,6 +57,6 @@ Kryterium: apka, której da się używać na co dzień w pracy bez sięgania po 
 | v0.3 | mapy myśli (drzewo); węzeł można zamienić w zadanie, które pojawia się w Dzienniku |
 | v0.4 | ustawienia, codzienna kopia zapasowa (14 dni), eksport wszystkiego do plików Markdown, przypomnienia (powiadomienie o godzinie zadania) |
 | v0.5 | własna ikona, układ na wąski ekran, Android (APK z GitHub Actions) |
-| **v1.0** | wydanie na GitHubie: Windows (instalator i .exe), Linux (.deb, AppImage), Android (.apk) |
+| **v1.0** (napisane 12.11.2026 w nocy, czeka na test) | wydanie na GitHubie: Windows (instalator i .exe), Linux (.deb, AppImage), Android (.apk) |
 
 Celowo poza 1.0: synchronizacja (każda instalacja osobno, tak ustaliliśmy), zadania cykliczne, wolna tablica, priorytety i projekty.

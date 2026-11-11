@@ -22,6 +22,13 @@ fn file_name(title: &str, taken: &mut HashSet<String>) -> String {
         "" => "Bez tytułu".to_string(),
         s => s.to_string(),
     };
+    // Nazwy zarezerwowane w Windows (CON, NUL, COM1…) — plik o takiej nazwie się nie zapisze.
+    let stem = base.split('.').next().unwrap_or("").to_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && stem.as_bytes()[3].is_ascii_digit());
+    let base = if reserved { format!("{base}_") } else { base };
     let mut name = base.clone();
     let mut n = 2;
     while !taken.insert(name.to_lowercase()) {
@@ -133,6 +140,9 @@ mod tests {
         assert_eq!(file_name("Plan: Q1/Q2?", &mut taken), "Plan_ Q1_Q2_.md");
         assert_eq!(file_name("plan: q1/q2?", &mut taken), "plan_ q1_q2_ (2).md");
         assert_eq!(file_name("  ", &mut taken), "Bez tytułu.md");
+        assert_eq!(file_name("Con", &mut taken), "Con_.md");
+        assert_eq!(file_name("com1.txt", &mut taken), "com1.txt_.md");
+        assert_eq!(file_name("Comment", &mut taken), "Comment.md");
     }
 
     #[test]

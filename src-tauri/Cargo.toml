@@ -1,6 +1,6 @@
 [package]
 name = "zapiski"
-version = "0.1.0"
+version = "1.0.0"
 description = "Zapiski: zadania i notatki"
 edition = "2024"
 
@@ -23,6 +23,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 zapiski-core = { path = "core" }
+chrono = "0.4"
 tauri-plugin-notification = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"

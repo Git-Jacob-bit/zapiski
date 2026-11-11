@@ -21,10 +21,6 @@
 
   const selected = $derived(notes.find((n) => n.id === selectedId) ?? null);
 
-  // Po usunięciu otwartej notatki wracamy do pustego widoku.
-  $effect(() => {
-    if (selectedId !== null && notes.length && !selected) onselect(null);
-  });
 </script>
 
 <div class="notes" class:selected={selectedId !== null}>
@@ -43,7 +39,7 @@
   <div class="pane">
     {#if selected}
       {#key selected.id}
-        <NoteEditor entry={selected} />
+        <NoteEditor entry={selected} ondeleted={() => onselect(null)} />
       {/key}
     {:else}
       <p class="empty hint">

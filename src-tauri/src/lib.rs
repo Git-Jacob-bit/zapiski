@@ -5,9 +5,9 @@ mod desktop;
 use std::path::PathBuf;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tauri_plugin_opener::OpenerExt;
-use zapiski_core::{backup, export, Counts, Day, Db, Entry, Fields, MapSummary, Node, Result};
+use zapiski_core::{backup, export, Counts, Day, Db, Entry, Fields, MapSummary, Node, Removed, Result};
 
 /// Po każdej zmianie oba okna (główne i szybki zapis) przeładowują dane.
 fn changed<T>(app: &AppHandle, value: T) -> T {
@@ -41,13 +41,13 @@ fn set_done(app: AppHandle, db: State<'_, Db>, id: i64, done: bool) -> Result<En
 }
 
 #[tauri::command]
-fn delete_entry(app: AppHandle, db: State<'_, Db>, id: i64) -> Result<Entry> {
+fn delete_entry(app: AppHandle, db: State<'_, Db>, id: i64) -> Result<Removed> {
     db.delete(id).map(|e| changed(&app, e))
 }
 
 #[tauri::command]
-fn restore_entry(app: AppHandle, db: State<'_, Db>, entry: Entry) -> Result<Entry> {
-    db.restore(entry).map(|e| changed(&app, e))
+fn restore_entry(app: AppHandle, db: State<'_, Db>, removed: Removed) -> Result<Entry> {
+    db.restore(removed).map(|e| changed(&app, e))
 }
 
 #[tauri::command]
@@ -244,6 +244,13 @@ pub fn run() {
             open_folder,
             open_url,
         ])
-        .run(tauri::generate_context!())
-        .expect("nie udało się uruchomić aplikacji");
+        .build(tauri::generate_context!())
+        .expect("nie udało się uruchomić aplikacji")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                if let Err(e) = app.state::<Db>().checkpoint() {
+                    eprintln!("Zapis bazy przy wyjściu: {e}");
+                }
+            }
+        });
 }

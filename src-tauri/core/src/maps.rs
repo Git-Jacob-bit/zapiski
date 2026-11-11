@@ -152,7 +152,8 @@ impl Db {
         let entry: Option<i64> = conn
             .query_row("SELECT entry_id FROM map_nodes WHERE id = ?1", [id], |r| r.get(0))
             .map_err(sql)?;
-        if let Some(entry) = entry {
+        // Pusty tekst nie czyści tytułu zadania — zadanie musi mieć treść.
+        if let Some(entry) = entry.filter(|_| !text.trim().is_empty()) {
             conn.execute(
                 "UPDATE entries SET title = ?2, updated_at = ?3 WHERE id = ?1",
                 params![entry, text.trim(), now()],
@@ -296,6 +297,15 @@ mod tests {
         assert_eq!(node.text, "Test na kopii bazy");
         db.node_set_text(n, "Inny tekst").unwrap();
         assert_eq!(db.all().unwrap()[0].title, "Inny tekst");
+        db.node_set_text(n, "  ").unwrap();
+        assert_eq!(db.all().unwrap()[0].title, "Inny tekst", "pusty tekst nie zeruje zadania");
+
+        // Usunięcie zadania w Dzienniku i cofnięcie przywraca powiązanie z węzłem.
+        let removed = db.delete(entry.id).unwrap();
+        assert_eq!(removed.nodes, vec![n]);
+        assert_eq!(db.map_nodes(map).unwrap().pop().unwrap().entry_id, None);
+        db.restore(removed).unwrap();
+        assert_eq!(db.map_nodes(map).unwrap().pop().unwrap().entry_id, Some(entry.id));
 
         // Cofnięcie zadania usuwa je z Dziennika, węzeł zostaje.
         db.node_set_task(n, None).unwrap();

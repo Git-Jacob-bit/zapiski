@@ -73,6 +73,13 @@ pub struct Fields {
     pub due_time: Option<String>,
 }
 
+/// Usunięty wpis i węzły map, które na niego wskazywały.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Removed {
+    pub entry: Entry,
+    pub nodes: Vec<i64>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct Day {
     /// Zadania na ten dzień; dla dzisiaj także zaległe.
@@ -231,26 +238,54 @@ impl Db {
         Self::get(&conn, id)
     }
 
-    /// Zwraca usunięty wpis, żeby dało się go przywrócić (`restore`).
-    pub fn delete(&self, id: i64) -> Result<Entry> {
+    /// Usuwa wpis. Zwraca wszystko, czego trzeba do przywrócenia (`restore`).
+    pub fn delete(&self, id: i64) -> Result<Removed> {
         let conn = self.conn()?;
-        let e = Self::get(&conn, id)?;
+        let entry = Self::get(&conn, id)?;
+        let mut stmt = conn.prepare("SELECT id FROM map_nodes WHERE entry_id = ?1").map_err(sql)?;
+        let nodes = stmt
+            .query_map([id], |r| r.get(0))
+            .map_err(sql)?
+            .collect::<rusqlite::Result<_>>()
+            .map_err(sql)?;
         conn.execute("DELETE FROM entries WHERE id = ?1", [id]).map_err(sql)?;
-        Ok(e)
+        Ok(Removed { entry, nodes })
     }
 
-    /// Wstawia wpis dokładnie w takiej postaci, w jakiej go usunięto.
-    pub fn restore(&self, e: Entry) -> Result<Entry> {
+    /// Przywraca usunięty wpis razem z powiązaniem z węzłami map.
+    /// Jeśli jego id zajął w międzyczasie nowy wpis, dostaje nowe id.
+    pub fn restore(&self, r: Removed) -> Result<Entry> {
         let conn = self.conn()?;
+        let e = &r.entry;
+        let taken: bool = conn
+            .query_row("SELECT count(*) > 0 FROM entries WHERE id = ?1", [e.id], |row| row.get(0))
+            .map_err(sql)?;
+        let id = if taken { None } else { Some(e.id) };
         conn.execute(
             &format!("INSERT INTO entries ({COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
             params![
-                e.id, e.kind, e.title, e.body, e.due_date, e.due_time, e.done_at, e.created_at,
+                id, e.kind, e.title, e.body, e.due_date, e.due_time, e.done_at, e.created_at,
                 e.updated_at
             ],
         )
         .map_err(sql)?;
-        Self::get(&conn, e.id)
+        let id = conn.last_insert_rowid();
+        for node in &r.nodes {
+            conn.execute(
+                "UPDATE map_nodes SET entry_id = ?2 WHERE id = ?1 AND entry_id IS NULL",
+                params![node, id],
+            )
+            .map_err(sql)?;
+        }
+        Self::get(&conn, id)
+    }
+
+    /// Zapisuje zaległe strony WAL do pliku bazy — przed wyjściem z aplikacji,
+    /// żeby obok `zapiski.db` nie zostawały pliki `-wal`/`-shm`.
+    pub fn checkpoint(&self) -> Result<()> {
+        self.conn()?
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
+            .map_err(sql)
     }
 
     pub fn day(&self, date: &str) -> Result<Day> {
@@ -313,12 +348,14 @@ impl Db {
             .collect())
     }
 
-    /// Niezrobione zadania na `date` z godziną w przedziale (`after`, `until`].
-    pub fn due_between(&self, date: &str, after: &str, until: &str) -> Result<Vec<Entry>> {
+    /// Niezrobione zadania z terminem i godziną w przedziale (`after`, `until`],
+    /// oba jako „RRRR-MM-DD GG:MM”. Przedział może przechodzić przez północ.
+    pub fn due_between(&self, after: &str, until: &str) -> Result<Vec<Entry>> {
         self.select(
-            "kind = 'task' AND done_at IS NULL AND due_date = ?1 AND due_time > ?2 AND due_time <= ?3
-             ORDER BY due_time, id",
-            params![date, after, until],
+            "kind = 'task' AND done_at IS NULL AND due_time IS NOT NULL
+             AND due_date || ' ' || due_time > ?1 AND due_date || ' ' || due_time <= ?2
+             ORDER BY due_date, due_time, id",
+            params![after, until],
         )
     }
 
@@ -436,6 +473,19 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn restore_when_id_was_reused() {
+        let db = Db::memory();
+        let old = db.add("task", task("stary", None)).unwrap();
+        let removed = db.delete(old.id).unwrap();
+        let new = db.add("task", task("nowy", None)).unwrap();
+        assert_eq!(new.id, old.id, "SQLite użył ponownie tego samego id");
+        let back = db.restore(removed).unwrap();
+        assert_ne!(back.id, new.id);
+        assert_eq!(back.title, "stary");
+        assert_eq!(db.all().unwrap().len(), 2);
+    }
+
+    #[test]
     fn search_ignores_case_and_polish_letters() {
         let db = Db::memory();
         db.add("note", Fields { body: "Konfiguracja VPN po aktualizacji".into(), ..task("Łączność", None) })
@@ -447,13 +497,20 @@ pub(crate) mod tests {
     #[test]
     fn due_between_for_reminders() {
         let db = Db::memory();
-        let at = |time: &str| Fields { due_time: Some(time.into()), ..task("t", Some(today())) };
-        db.add("task", at("09:00")).unwrap();
-        let ten = db.add("task", at("10:00")).unwrap();
-        let done = db.add("task", at("10:00")).unwrap();
+        let at = |date: &str, time: &str| Fields { due_time: Some(time.into()), ..task("t", Some(date.into())) };
+        db.add("task", at("2030-01-01", "09:00")).unwrap();
+        let ten = db.add("task", at("2030-01-01", "10:00")).unwrap();
+        let done = db.add("task", at("2030-01-01", "10:00")).unwrap();
         db.set_done(done.id, true).unwrap();
-        let found = db.due_between(&today(), "09:00", "10:00").unwrap();
+        db.add("task", task("bez godziny", Some("2030-01-01".into()))).unwrap();
+        let found = db.due_between("2030-01-01 09:00", "2030-01-01 10:00").unwrap();
         assert_eq!(found.iter().map(|e| e.id).collect::<Vec<_>>(), vec![ten.id]);
+
+        // Przez północ (np. komputer uśpiony wieczorem, wybudzony po północy).
+        let late = db.add("task", at("2030-01-01", "23:30")).unwrap();
+        let early = db.add("task", at("2030-01-02", "00:10")).unwrap();
+        let found = db.due_between("2030-01-01 23:00", "2030-01-02 00:15").unwrap();
+        assert_eq!(found.iter().map(|e| e.id).collect::<Vec<_>>(), vec![late.id, early.id]);
     }
 
     #[test]

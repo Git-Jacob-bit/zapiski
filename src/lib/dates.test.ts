@@ -27,6 +27,10 @@ describe("parseTask", () => {
   });
 });
 
+it("sama godzina przy edycji nie zmienia dnia", () => {
+  expect(parseTask("raport 10:00", now, false)).toEqual({ title: "raport", dueDate: null, dueTime: "10:00" });
+});
+
 describe("etykiety dni", () => {
   it("względne i liczbowe", () => {
     expect(dayShort("2026-11-11", now)).toBe("dziś");

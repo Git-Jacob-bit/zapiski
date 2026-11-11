@@ -18,6 +18,8 @@ export type Entry = {
 };
 
 export type Fields = Pick<Entry, "title" | "body" | "dueDate" | "dueTime">;
+/** Usunięty wpis i węzły map, które na niego wskazywały — do „Cofnij”. */
+export type Removed = { entry: Entry; nodes: number[] };
 export type Day = { tasks: Entry[]; stream: Entry[] };
 export type Counts = { today: number; upcoming: number; undated: number; notes: number; maps: number };
 
@@ -57,8 +59,8 @@ export const api = {
   update: (id: number, fields: Fields) => call<Entry>("update_entry", { id, fields }),
   setDone: (id: number, done: boolean) => call<Entry>("set_done", { id, done }),
   /** Zwraca usunięty wpis — do przycisku „Cofnij”. */
-  remove: (id: number) => call<Entry>("delete_entry", { id }),
-  restore: (entry: Entry) => call<Entry>("restore_entry", { entry }),
+  remove: (id: number) => call<Removed>("delete_entry", { id }),
+  restore: (removed: Removed) => call<Entry>("restore_entry", { removed }),
   day: (date: string) => call<Day>("day", { date }),
   upcoming: () => call<Entry[]>("upcoming"),
   undated: () => call<Entry[]>("undated"),

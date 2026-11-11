@@ -10,16 +10,25 @@ use zapiski_core::{backup, now, Db};
 const CHECK_EVERY: Duration = Duration::from_secs(20);
 const BACKUPS_KEPT: usize = 14;
 
-/// „RRRR-MM-DD” i „GG:MM” teraz.
-fn date_and_minute() -> (String, String) {
-    let ts = now();
-    (ts[..10].to_string(), ts[11..16].to_string())
+/// Teraz jako „RRRR-MM-DD GG:MM” — ten sam format co termin zadania, więc da się porównywać napisy.
+fn minute_now() -> String {
+    now()[..16].to_string()
 }
+
+/// „RRRR-MM-DD GG:MM” przesunięte o `minutes` wstecz.
+fn minus(minute: &str, minutes: i64) -> String {
+    chrono::NaiveDateTime::parse_from_str(minute, "%Y-%m-%d %H:%M")
+        .map(|t| (t - chrono::Duration::minutes(minutes)).format("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_else(|_| minute.to_string())
+}
+
+/// Po dłuższym uśpieniu komputera przypominamy najwyżej o godzinie wstecz, bez zalewu starych.
+const CATCH_UP_MINUTES: i64 = 60;
 
 pub fn start(app: AppHandle) {
     thread::spawn(move || {
-        // Przypominamy tylko o tym, co wypada od chwili uruchomienia — bez zalewu starych.
-        let (mut last_date, mut last_minute) = date_and_minute();
+        // Minuta przed startem: zadanie na tę samą minutę też dostanie przypomnienie.
+        let mut checked = minus(&minute_now(), 1);
         loop {
             let db = app.state::<Db>();
             if let Ok(dir) = crate::backup_dir(&app) {
@@ -30,14 +39,16 @@ pub fn start(app: AppHandle) {
 
             thread::sleep(CHECK_EVERY);
 
-            let (date, minute) = date_and_minute();
-            if date != last_date {
-                last_minute = String::new();
-                last_date = date.clone();
+            let current = minute_now();
+            if current <= checked {
+                // Ta sama minuta albo zegar cofnięty (zmiana czasu na zimowy). Nie cofamy `checked`,
+                // żeby powtórzona godzina nie przypomniała drugi raz o tym samym.
+                continue;
             }
+            let after = checked.max(minus(&current, CATCH_UP_MINUTES));
             let enabled = db.setting("reminders").ok().flatten().as_deref() != Some("0");
-            if enabled && minute != last_minute {
-                for task in db.due_between(&date, &last_minute, &minute).unwrap_or_default() {
+            if enabled {
+                for task in db.due_between(&after, &current).unwrap_or_default() {
                     let _ = app
                         .notification()
                         .builder()
@@ -46,7 +57,7 @@ pub fn start(app: AppHandle) {
                         .show();
                 }
             }
-            last_minute = minute;
+            checked = current;
         }
     });
 }

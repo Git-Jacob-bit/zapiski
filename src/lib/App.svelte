@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { api, onChanged, type Counts, type Entry } from "./api";
+  import { api, ensureNotifications, onChanged, type Counts, type Entry } from "./api";
   import { addDays, fromIso, iso, today } from "./dates";
   import DayView from "./DayView.svelte";
   import Icon from "./Icon.svelte";
@@ -35,6 +35,8 @@
   onMount(() => {
     refresh();
     const unlisten = onChanged(refresh);
+    // Android 13+ wymaga zgody na powiadomienia; przypomnienia są domyślnie włączone.
+    api.settings().then((s) => s.reminders && ensureNotifications()).catch(() => {});
 
     // Okno bywa otwarte całymi dniami: po północy „Dziś” przechodzi na nowy dzień.
     const onFocus = () => {

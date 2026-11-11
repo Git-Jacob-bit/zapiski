@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import { api, isMobile, type Fields, type Kind } from "./api";
   import { dayFull, parseTask } from "./dates";
 
@@ -19,8 +19,15 @@
   let error = $state("");
   let field: HTMLTextAreaElement | undefined = $state();
 
+  // Zegar co minutę: tekst może czekać w okienku przez północ, a „jutro” ma znaczyć jutro.
+  let clock = $state(Date.now());
+  onMount(() => {
+    const t = setInterval(() => (clock = Date.now()), 60_000);
+    return () => clearInterval(t);
+  });
+
   const firstLine = $derived(text.split("\n")[0]);
-  const parsed = $derived(parseTask(firstLine));
+  const parsed = $derived(parseTask(firstLine, new Date(clock)));
   const rows = $derived(mode === "note" ? 8 : Math.min(text.split("\n").length, 4));
 
   export function focus() {
@@ -40,8 +47,9 @@
     const body = rest.join("\n").trim();
     let fields: Fields;
     if (mode === "task") {
-      if (!parsed.title) return;
-      fields = { title: parsed.title, body, dueDate: parsed.dueDate, dueTime: parsed.dueTime };
+      const p = parseTask(firstLine);
+      if (!p.title) return;
+      fields = { title: p.title, body, dueDate: p.dueDate, dueTime: p.dueTime };
     } else {
       if (!firstLine.trim() && !body) return;
       fields = { title: firstLine.trim(), body, dueDate: null, dueTime: null };

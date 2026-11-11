@@ -32,5 +32,7 @@ const short = (s: string) => (s.length > 40 ? s.slice(0, 40) + "…" : s) || "Be
 /** Usuwa wpis bez pytania „na pewno?” — zamiast tego daje kilka sekund na cofnięcie. */
 export async function removeEntry(id: number) {
   const removed = await api.remove(id);
-  toast(`Usunięto „${short(removed.title)}”`, () => api.restore(removed));
+  toast(`Usunięto „${short(removed.entry.title)}”`, () => {
+    api.restore(removed).catch((e) => toast(`Nie udało się przywrócić: ${e}`));
+  });
 }
