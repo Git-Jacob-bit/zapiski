@@ -48,6 +48,6 @@ Tutaj jest jedno pole do zapisywania, a typ wybierasz jednym klawiszem:
 ## Plan
 
 - **v0.0:** pusty build Tauri, test uruchomienia na firmowym Windowsie.
-- **v0.1:** okienko szybkiego zapisu + parser dat, widok główny (A lub B), notatki w Markdown, wyszukiwarka, ikona w trayu, Windows + Linux.
+- **v0.1 (napisane 11.11.2026, czeka na test):** okienko szybkiego zapisu + parser dat, Dziennik, Nadchodzące, Bez terminu, notatki (zwykły tekst, Markdown później), wyszukiwarka, ikona w trayu, autostart.
 - **v0.2:** mapy myśli.
 - **v0.3:** Android.

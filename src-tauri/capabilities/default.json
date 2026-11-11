@@ -1,11 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Okno g\u0142\u00f3wne i okno szybkiego zapisu",
   "windows": [
-    "main"
+    "main",
+    "capture"
   ],
   "permissions": [
-    "core:default"
+    "core:default",
+    "core:window:allow-hide",
+    "core:window:allow-set-size",
+    "core:window:allow-set-focus"
   ]
 }

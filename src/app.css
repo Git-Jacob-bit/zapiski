@@ -1,0 +1,102 @@
+:root {
+  --bg: #ffffff;
+  --side: #f7f6f3;
+  --ink: #1f1e1c;
+  --muted: #6d6a64;
+  --faint: #a19d95;
+  --line: #e3e0d9;
+  --hover: rgba(31, 30, 28, 0.05);
+  --accent: #2457c5;
+  --accent-soft: #e9effb;
+  --late: #b2472b;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Ubuntu, Cantarell, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "Ubuntu Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1f1e;
+    --side: #1a1a19;
+    --ink: #eceae6;
+    --muted: #a09c95;
+    --faint: #6f6c66;
+    --line: #33322f;
+    --hover: rgba(236, 234, 230, 0.06);
+    --accent: #7aa2f0;
+    --accent-soft: #23304a;
+    --late: #e0846a;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--font);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+kbd {
+  font: 11px var(--mono);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Wspólne: przycisk tekstowy bez obramowania. */
+.ghost {
+  border: 0;
+  background: none;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ghost:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.ghost.danger:hover {
+  color: var(--late);
+}
+
+.section-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 24px 0 6px;
+}
+
+.empty {
+  color: var(--muted);
+  margin: 8px 0;
+}
