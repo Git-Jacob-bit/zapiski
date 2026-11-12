@@ -1,6 +1,6 @@
 [package]
 name = "zapiski-core"
-version = "1.0.0"
+version = "1.0.1"
 description = "Dane Zapisek: SQLite, kopie, eksport. Bez zależności od Tauri."
 edition = "2024"
 

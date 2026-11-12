@@ -1,5 +1,9 @@
 Zadania, notatki i mapy myśli w jednym miejscu. Wszystko zapisujesz jednym skrótem, bez wybierania list i folderów.
 
+## Nowe w 1.0.1
+
+- `zapiski --capture` otwiera okienko szybkiego zapisu (w już działającej apce, jeśli jest uruchomiona). Przydaje się, gdy Windows blokuje instalację, a apka działa w WSL: skrót Windowsa do `C:\Program Files\WSL\wslg.exe -d Ubuntu --cd ~ -- zapiski --capture` z klawiszem np. `Ctrl+Alt+Z` daje szybki zapis z dowolnego programu, bez okna konsoli.
+
 ## Pobierz
 
 | System | Plik | Uwagi |
