@@ -7,6 +7,8 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 /// Uruchomienie z autostartu: aplikacja startuje schowana w zasobniku.
 const HIDDEN_ARG: &str = "--hidden";
+/// Uruchomienie z zewnątrz (np. skrót Windowsa do apki w WSL): otwiera okienko szybkiego zapisu.
+const CAPTURE_ARG: &str = "--capture";
 
 fn capture_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL), Code::Space)
@@ -14,8 +16,15 @@ fn capture_shortcut() -> Shortcut {
 
 pub fn plugins(builder: Builder<Wry>) -> Builder<Wry> {
     builder
-        // Musi być pierwszy: drugie uruchomienie tylko pokazuje okno pierwszego.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        // Musi być pierwszy: drugie uruchomienie tylko pokazuje okno pierwszego
+        // (z --capture: okienko szybkiego zapisu).
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|a| a == CAPTURE_ARG) {
+                toggle_capture(app);
+            } else {
+                show_main(app);
+            }
+        }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![HIDDEN_ARG]),
@@ -44,7 +53,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if let Err(e) = app.global_shortcut().register(capture_shortcut()) {
         eprintln!("Nie udało się zarejestrować Ctrl+Space: {e}");
     }
-    if !std::env::args().any(|a| a == HIDDEN_ARG) {
+    if std::env::args().any(|a| a == CAPTURE_ARG) {
+        toggle_capture(app.handle());
+    } else if !std::env::args().any(|a| a == HIDDEN_ARG) {
         show_main(app.handle());
     }
     Ok(())

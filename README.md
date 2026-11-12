@@ -50,6 +50,10 @@ Jeśli Windows zablokuje uruchomienie (SmartScreen: „Więcej informacji” →
 
 **Linux:** `sudo apt install ./Zapiski_*_amd64.deb` albo AppImage. Globalny skrót działa pod X11. Pod Waylandem okienko otworzysz z ikony w zasobniku.
 
+**Windows z blokadą administratora (AppLocker), apka w WSL:** zainstaluj `.deb` w WSL, a na Windowsie zrób skrót (`.lnk`) do
+`C:\Windows\System32\wsl.exe -e zapiski --capture` z „Klawiszem skrótu”, np. `Ctrl+Alt+Z` (Windows nie pozwala na samo `Ctrl+Space`).
+Skrót działa tylko z pulpitu albo menu Start. `zapiski --capture` otwiera okienko szybkiego zapisu (gdy apka już działa, w działającej instancji).
+
 **Android:** `zapiski.apk`. Pole zapisu jest na dole Dziennika, a nawigacja na dolnym pasku. Globalnego skrótu, zasobnika i eksportu na telefonie nie ma.
 
 ## Rozwój
