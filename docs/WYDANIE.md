@@ -1,6 +1,6 @@
 Zadania, notatki i szybki tłumacz w jednym miejscu.
 
-## Nowe w 1.1.0
+## Nowe w 1.1.1
 
 - Trzecia zakładka **Tłumacz** w okienku otwieranym przez `Ctrl+Space`.
 - Szybkie tłumaczenie z polskiego na angielski: `Enter` tłumaczy, `Shift+Enter` dodaje nową linię, przycisk **Kopiuj** kopiuje wynik.

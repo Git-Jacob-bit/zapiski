@@ -80,6 +80,16 @@ fn counts(db: State<'_, Db>) -> Result<Counts> {
     db.counts()
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Settings {
+    reminders: bool,
+    data_dir: String,
+    backups: usize,
+    last_backup: Option<String>,
+    shortcut_ok: bool,
+}
+
 #[tauri::command]
 fn settings(app: AppHandle, db: State<'_, Db>) -> Result<Settings> {
     let backups = backup::list(&backup_dir(&app)?)?;
