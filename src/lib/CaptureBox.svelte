@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, isMobile, type Fields, type Kind } from "./api";
+  import { api, isMobile, type Fields, type CaptureMode } from "./api";
+  import Translator from "./Translator.svelte";
   import { dayFull, parseTask } from "./dates";
 
   type Props = {
@@ -8,13 +9,14 @@
     variant?: "popup" | "inline";
     onsaved?: () => void;
     oncancel?: () => void;
-    onmodechange?: (mode: Kind) => void;
+    onmodechange?: (mode: CaptureMode) => void;
   };
   let { variant = "inline", onsaved, oncancel, onmodechange }: Props = $props();
 
   // Jedno pole tekstowe dla obu typów. Pierwsza linia to tytuł, reszta to treść.
   // Typ zmienia tylko działanie Entera i to, czy szukamy terminu.
-  let mode = $state<Kind>("task");
+  let mode = $state<CaptureMode>("task");
+  let translator: Translator | undefined = $state();
   let text = $state("");
   let error = $state("");
   let field: HTMLTextAreaElement | undefined = $state();
@@ -31,10 +33,11 @@
   const rows = $derived(mode === "note" ? 8 : Math.min(text.split("\n").length, 4));
 
   export function focus() {
-    field?.focus();
+    if (mode === "translate") translator?.focus();
+    else field?.focus();
   }
 
-  async function setMode(next: Kind) {
+  async function setMode(next: CaptureMode) {
     if (next === mode) return;
     mode = next;
     onmodechange?.(next);
@@ -43,6 +46,7 @@
   }
 
   async function save() {
+    if (mode === "translate") return;
     const [, ...rest] = text.split("\n");
     const body = rest.join("\n").trim();
     let fields: Fields;
@@ -73,7 +77,7 @@
   function onkeydown(e: KeyboardEvent) {
     if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) {
       e.preventDefault();
-      setMode(mode === "task" ? "note" : "task");
+      setMode(mode === "task" ? "note" : mode === "note" && variant === "popup" ? "translate" : "task");
     } else if (e.key === "Enter" && (mode === "task" ? !e.shiftKey : e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       save();
@@ -89,9 +93,13 @@
   <div class="modes" role="tablist" aria-label="Typ wpisu">
     <button role="tab" aria-selected={mode === "task"} class:on={mode === "task"} onclick={() => setMode("task")}>Zadanie</button>
     <button role="tab" aria-selected={mode === "note"} class:on={mode === "note"} onclick={() => setMode("note")}>Notatka</button>
+    {#if variant === "popup"}<button role="tab" aria-selected={mode === "translate"} class:on={mode === "translate"} onclick={() => setMode("translate")}>Tłumacz</button>{/if}
     {#if !isMobile}<span class="hint"><kbd>Tab</kbd> zmienia</span>{/if}
   </div>
 
+  {#if mode === "translate"}
+    <Translator bind:this={translator} onnext={() => setMode("task")} {oncancel} />
+  {:else}
   <textarea
     bind:this={field}
     bind:value={text}
@@ -126,6 +134,7 @@
       {#if variant === "popup"}<span><kbd>Esc</kbd> zamknij</span>{/if}
     </span>
   </div>
+  {/if}
 </div>
 
 <style>

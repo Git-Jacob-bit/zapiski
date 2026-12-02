@@ -4,7 +4,6 @@
   import { addDays, fromIso, iso, today } from "./dates";
   import DayView from "./DayView.svelte";
   import Icon from "./Icon.svelte";
-  import MapsView from "./MapsView.svelte";
   import NotesView from "./NotesView.svelte";
   import Search from "./Search.svelte";
   import SettingsView from "./SettingsView.svelte";
@@ -17,7 +16,6 @@
     | { name: "upcoming" }
     | { name: "undated" }
     | { name: "notes"; id: number | null }
-    | { name: "maps"; id: number | null }
     | { name: "settings" };
 
   let view = $state<View>({ name: "day", date: today() });
@@ -95,7 +93,6 @@
     { label: "Nadchodzące", short: "Później", icon: "next", count: counts.upcoming, active: view.name === "upcoming", go: () => (view = { name: "upcoming" }) },
     { label: "Bez terminu", short: "Bez daty", icon: "inbox", count: counts.undated, active: view.name === "undated", go: () => (view = { name: "undated" }) },
     { label: "Notatki", short: "Notatki", icon: "note", count: counts.notes, active: view.name === "notes", go: () => (view = { name: "notes", id: null }) },
-    { label: "Mapy myśli", short: "Mapy", icon: "map", count: counts.maps, active: view.name === "maps", go: () => (view = { name: "maps", id: null }) },
   ]);
 </script>
 
@@ -142,8 +139,6 @@
       <TaskList kind={view.name} {version} />
     {:else if view.name === "notes"}
       <NotesView selectedId={view.id} {version} onselect={(id) => (view = { name: "notes", id })} oncreate={newNote} />
-    {:else if view.name === "maps"}
-      <MapsView selectedId={view.id} {version} onselect={(id) => (view = { name: "maps", id })} />
     {:else}
       <SettingsView />
     {/if}

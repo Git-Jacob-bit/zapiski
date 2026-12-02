@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { captureWindow, type Kind } from "./api";
+  import { captureWindow, type CaptureMode } from "./api";
   import CaptureBox from "./CaptureBox.svelte";
 
-  const HEIGHT: Record<Kind, number> = { task: 150, note: 340 };
+  const HEIGHT: Record<CaptureMode, number> = { task: 150, note: 340, translate: 420 };
 
   let box: CaptureBox;
   let shownAt = 0;

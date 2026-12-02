@@ -60,7 +60,7 @@
       <section>
         <h2>Szybki zapis</h2>
         {#if settings.shortcutOk}
-          <p><kbd>Ctrl</kbd>+<kbd>Space</kbd> z dowolnego programu otwiera okienko zapisu.</p>
+          <p><kbd>Ctrl</kbd>+<kbd>Space</kbd> z dowolnego programu otwiera okienko z zakładkami Zadanie, Notatka i Tłumacz (PL → EN).</p>
         {:else}
           <p class="warn">
             Skrót <kbd>Ctrl</kbd>+<kbd>Space</kbd> jest zajęty przez inny program. Okienko zapisu otworzysz z menu ikony w zasobniku.
@@ -116,7 +116,7 @@
       <h2>Skróty</h2>
       <table>
         <tbody>
-          {#if !isMobile}<tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>szybki zapis z dowolnego programu</td></tr>{/if}
+          {#if !isMobile}<tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>szybki zapis i tłumacz z dowolnego programu</td></tr>{/if}
           <tr><td><kbd>Tab</kbd></td><td>w polu zapisu: zadanie ↔ notatka</td></tr>
           <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>szukaj</td></tr>
           <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>nowa notatka</td></tr>

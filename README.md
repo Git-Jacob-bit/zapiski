@@ -1,6 +1,6 @@
 # Zapiski
 
-Zadania, notatki i mapy myśli w jednym miejscu. Tauri 2 + Svelte 5 + SQLite. Windows, Linux, Android.
+Zadania, notatki i szybki tłumacz w jednym miejscu. Tauri 2 + Svelte 5 + SQLite. Windows, Linux, Android.
 Założenia i zakres są w [PROPOZYCJA.md](PROPOZYCJA.md), a pierwsze makiety w [propozycje/index.html](propozycje/index.html).
 
 Gotowe paczki są w zakładce **Releases** na GitHubie (od wersji 1.0).
@@ -8,7 +8,7 @@ Gotowe paczki są w zakładce **Releases** na GitHubie (od wersji 1.0).
 ## Jak używać
 
 - **`Ctrl+Space` w dowolnym programie** otwiera okienko szybkiego zapisu. Wpisujesz i dajesz Enter.
-  - `Tab` przełącza między **Zadaniem** a **Notatką**.
+  - `Tab` przełącza między **Zadaniem**, **Notatką** i **Tłumaczem**.
   - W zadaniu termin piszesz normalnie: `dziś`, `jutro`, `pojutrze`, `pt` / `w piątek` / `do pt`, `za 3 dni`, `za tydzień`, `20.11`, `14:30`, `o 9`. Pod polem widać, co zostało rozpoznane.
   - W notatce pierwsza linia to tytuł, a `Ctrl+Enter` zapisuje.
   - `Esc` albo kliknięcie obok chowa okienko. Niezapisany tekst zostaje na następny raz.
@@ -17,10 +17,7 @@ Gotowe paczki są w zakładce **Releases** na GitHubie (od wersji 1.0).
 - **Kliknięcie w zadanie** pozwala zmienić treść. Dopisanie terminu (np. „ jutro”) przenosi zadanie. Obok są skróty: „Na jutro”, „Bez terminu”, „Usuń”.
 - **Usunięcie** da się cofnąć przez kilka sekund (przycisk „Cofnij” albo `Ctrl+Z`).
 - **Notatki**: Markdown z podglądem. Kliknięcie w treść przełącza na edycję, a `Esc` z powrotem do podglądu. Checkboxy `- [ ]` da się klikać w podglądzie. `Ctrl+N` tworzy nową notatkę.
-- **Mapy myśli**: drzewo, które układa się samo.
-  - `Enter` dodaje węzeł obok, `Tab` pod spodem.
-  - `Shift+Tab` przenosi węzeł poziom wyżej, a `Alt+↑/↓` przesuwa go w górę i w dół.
-  - `Ctrl+Enter` zamienia węzeł w zadanie, które pojawia się w Dzienniku (termin dopisz w treści). Odhaczenie w jednym miejscu widać w drugim.
+- **Tłumacz PL → EN**: w trzeciej zakładce okienka wpisz tekst i naciśnij Enter. Przycisk Kopiuj kopiuje wynik. Tekst trafia do MyMemory; wymagany jest internet (limit 500 bajtów).
 - **`Ctrl+K`** szuka we wszystkim. Wielkość liter i polskie znaki nie mają znaczenia.
 - **Przypomnienia**: o godzinie zadania (np. „raport pt 10:00”) przychodzi powiadomienie systemowe. Można je wyłączyć w Ustawieniach.
 - Zamknięcie okna chowa je do zasobnika (obok zegara), żeby `Ctrl+Space` i przypomnienia dalej działały. Wyjście z aplikacji: prawy klik na ikonę → „Zakończ”.
@@ -88,7 +85,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 | `src/lib/api.ts` | wywołania backendu, a poza Tauri atrapa z `mock.ts` |
 | `src/lib/CaptureBox.svelte` | pole zapisu (okienko i dół Dziennika) |
 | `src/lib/App.svelte` | nawigacja i przełączanie widoków |
-| `src/lib/MapEditor.svelte` | edytor mapy myśli |
+| `src/lib/Translator.svelte` | szybki tłumacz PL → EN |
 | `assets/icon.svg` | źródło ikony (`pnpm tauri icon assets/icon.svg`) |
 
 ### Wydania

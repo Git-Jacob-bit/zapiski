@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tauri_plugin_opener::OpenerExt;
-use zapiski_core::{backup, export, Counts, Day, Db, Entry, Fields, MapSummary, Node, Removed, Result};
+use zapiski_core::{backup, export, Counts, Day, Db, Entry, Fields, Removed, Result};
 
 /// Po każdej zmianie oba okna (główne i szybki zapis) przeładowują dane.
 fn changed<T>(app: &AppHandle, value: T) -> T {
@@ -78,65 +78,6 @@ fn search(db: State<'_, Db>, query: String) -> Result<Vec<Entry>> {
 #[tauri::command]
 fn counts(db: State<'_, Db>) -> Result<Counts> {
     db.counts()
-}
-
-// ——— Mapy myśli ———
-
-#[tauri::command]
-fn maps(db: State<'_, Db>) -> Result<Vec<MapSummary>> {
-    db.maps()
-}
-
-#[tauri::command]
-fn map_create(app: AppHandle, db: State<'_, Db>, title: String) -> Result<i64> {
-    db.map_create(&title).map(|id| changed(&app, id))
-}
-
-#[tauri::command]
-fn map_delete(app: AppHandle, db: State<'_, Db>, id: i64) -> Result<()> {
-    db.map_delete(id).map(|r| changed(&app, r))
-}
-
-#[tauri::command]
-fn map_nodes(db: State<'_, Db>, map_id: i64) -> Result<Vec<Node>> {
-    db.map_nodes(map_id)
-}
-
-#[tauri::command]
-fn node_add(app: AppHandle, db: State<'_, Db>, parent_id: i64, position: i64, text: String) -> Result<i64> {
-    db.node_add(parent_id, position, &text).map(|id| changed(&app, id))
-}
-
-#[tauri::command]
-fn node_set_text(app: AppHandle, db: State<'_, Db>, id: i64, text: String) -> Result<()> {
-    db.node_set_text(id, &text).map(|r| changed(&app, r))
-}
-
-#[tauri::command]
-fn node_move(app: AppHandle, db: State<'_, Db>, id: i64, parent_id: i64, position: i64) -> Result<()> {
-    db.node_move(id, parent_id, position).map(|r| changed(&app, r))
-}
-
-#[tauri::command]
-fn node_delete(app: AppHandle, db: State<'_, Db>, id: i64) -> Result<()> {
-    db.node_delete(id).map(|r| changed(&app, r))
-}
-
-#[tauri::command]
-fn node_set_task(app: AppHandle, db: State<'_, Db>, id: i64, task: Option<Fields>) -> Result<()> {
-    db.node_set_task(id, task).map(|r| changed(&app, r))
-}
-
-// ——— Ustawienia, kopie, eksport ———
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Settings {
-    reminders: bool,
-    data_dir: String,
-    backups: usize,
-    last_backup: Option<String>,
-    shortcut_ok: bool,
 }
 
 #[tauri::command]
@@ -229,15 +170,6 @@ pub fn run() {
             notes,
             search,
             counts,
-            maps,
-            map_create,
-            map_delete,
-            map_nodes,
-            node_add,
-            node_set_text,
-            node_move,
-            node_delete,
-            node_set_task,
             settings,
             set_reminders,
             export_markdown,

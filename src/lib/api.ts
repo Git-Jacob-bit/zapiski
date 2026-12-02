@@ -3,6 +3,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
+export type CaptureMode = Kind | "translate";
 export type Kind = "task" | "note";
 
 export type Entry = {
@@ -67,16 +68,6 @@ export const api = {
   notes: () => call<Entry[]>("notes"),
   search: (query: string) => call<Entry[]>("search", { query }),
   counts: () => call<Counts>("counts"),
-
-  maps: () => call<MapSummary[]>("maps"),
-  mapCreate: (title: string) => call<number>("map_create", { title }),
-  mapDelete: (id: number) => call<void>("map_delete", { id }),
-  mapNodes: (mapId: number) => call<MapNode[]>("map_nodes", { mapId }),
-  nodeAdd: (parentId: number, position: number, text: string) => call<number>("node_add", { parentId, position, text }),
-  nodeSetText: (id: number, text: string) => call<void>("node_set_text", { id, text }),
-  nodeMove: (id: number, parentId: number, position: number) => call<void>("node_move", { id, parentId, position }),
-  nodeDelete: (id: number) => call<void>("node_delete", { id }),
-  nodeSetTask: (id: number, task: Fields | null) => call<void>("node_set_task", { id, task }),
 
   settings: () => call<Settings>("settings"),
   setReminders: (on: boolean) => call<void>("set_reminders", { on }),

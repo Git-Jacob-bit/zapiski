@@ -1,8 +1,12 @@
-Zadania, notatki i mapy myśli w jednym miejscu. Wszystko zapisujesz jednym skrótem, bez wybierania list i folderów.
+Zadania, notatki i szybki tłumacz w jednym miejscu.
 
-## Nowe w 1.0.1
+## Nowe w 1.1.0
 
-- `zapiski --capture` otwiera okienko szybkiego zapisu (w już działającej apce, jeśli jest uruchomiona). Przydaje się, gdy Windows blokuje instalację, a apka działa w WSL: skrót Windowsa do `C:\Program Files\WSL\wslg.exe -d Ubuntu --cd ~ -- zapiski --capture` z klawiszem np. `Ctrl+Alt+Z` daje szybki zapis z dowolnego programu, bez okna konsoli.
+- Trzecia zakładka **Tłumacz** w okienku otwieranym przez `Ctrl+Space`.
+- Szybkie tłumaczenie z polskiego na angielski: `Enter` tłumaczy, `Shift+Enter` dodaje nową linię, przycisk **Kopiuj** kopiuje wynik.
+- `Tab` przełącza między zadaniem, notatką i tłumaczem.
+- Tłumaczenia korzystają z MyMemory i wymagają internetu. Tekst jest wysyłany do tej usługi; limit pojedynczego tekstu to 500 bajtów.
+- Usunięto funkcję map myśli z interfejsu. Dotychczasowe dane map pozostają w bazie.
 
 ## Pobierz
 
@@ -16,14 +20,13 @@ Zadania, notatki i mapy myśli w jednym miejscu. Wszystko zapisujesz jednym skr�
 
 ## Co potrafi
 
-- **`Ctrl+Space` z dowolnego programu**: okienko szybkiego zapisu. `Tab` przełącza zadanie i notatkę. Termin piszesz normalnie: „raport pt 10:00”, „za 3 dni”, „20.11”.
+- **`Ctrl+Space` z dowolnego programu**: okienko szybkiego zapisu. `Tab` przełącza zadanie, notatkę i tłumacz. Termin piszesz normalnie: „raport pt 10:00”, „za 3 dni”, „20.11”.
 - **Dziennik**: zadania na dziś i zaległe, a pod nimi wszystko, co danego dnia zapisałeś. Można przechodzić po dniach.
 - **Nadchodzące** i **Bez terminu**.
 - **Notatki** w Markdown: podgląd, kod, listy i checkboxy, które da się klikać.
-- **Mapy myśli** jako drzewo, które układa się samo. Każdy węzeł może stać się zadaniem w Dzienniku.
 - **Szukanie** (`Ctrl+K`) bez względu na wielkość liter i polskie znaki.
 - **Przypomnienia** o godzinie zadania.
 - **Cofanie** usunięcia (`Ctrl+Z`).
 - **Codzienna kopia zapasowa** (14 dni).
 - **Eksport wszystkiego do plików Markdown.**
-- Działa bez internetu, a dane zostają na urządzeniu.
+- Zadania i notatki działają bez internetu, a ich dane zostają na urządzeniu.
